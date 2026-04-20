@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Security Toolkit</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   RESET & ROOT
+═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* Shared dark base */
+  --bg:        #090d18;
+  --bg2:       #0d1120;
+  --surface:   #0f1629;
+  --border:    #1a2540;
+  --border2:   #1e2d4a;
+
+  /* Blue/cyan accent (2FA) */
+  --cyan:      #00d4ff;
+  --blue:      #0066ff;
+  --blue-glow: rgba(0,212,255,0.25);
+
+  /* Green accent (Temp Mail) */
+  --green:     #22c55e;
+  --green-dim: #16a34a;
+  --green-bg:  rgba(34,197,94,0.08);
+
+  /* Status */
+  --success:   #00ff88;
+  --danger:    #ff3366;
+  --warn:      #f59e0b;
+
+  /* Text */
+  --text:      #c8d8f0;
+  --text-bright: #e8f4ff;
+  --muted:     #4a6080;
+  --muted2:    #6b8aaa;
+
+  --radius: 12px;
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+
+/* Animated grid overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.025) 1px, transparent 1px);
+  background-size: 44px 44px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Scan line */
+body::after {
+  content: '';
+  position: fixed;
+  top: -200px; left: 0; right: 0;
+  height: 200px;
+  background: linear-gradient(transparent, rgba(0,212,255,0.025), transparent);
+  animation: scan 8s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+@keyframes scan { 0% { top: -200px; } 100% { top: 100vh; } }
+
+/* ═══════════════════════════════════════════
+   NAVBAR
+═══════════════════════════════════════════ */
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(9,13,24,0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border2);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  height: 60px;
+  gap: 0;
+}
+
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 28px;
+  text-decoration: none;
+}
+
+.nav-brand-icon {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--blue), var(--cyan));
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+  box-shadow: 0 0 16px var(--blue-glow);
+  flex-shrink: 0;
+}
+
+.nav-brand-text {
+  font-family: 'Orbitron', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  background: linear-gradient(90deg, var(--cyan), var(--blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  white-space: nowrap;
+}
+
+.nav-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--border2);
+  margin-right: 20px;
+  flex-shrink: 0;
+}
+
+.nav-links {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted2);
+  cursor: pointer;
+  transition: color .2s, background .2s;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.nav-link:hover {
+  color: var(--text);
+  background: rgba(255,255,255,0.04);
+}
+
+.nav-link.active-2fa {
+  color: var(--cyan);
+  background: rgba(0,212,255,0.08);
+  border-color: rgba(0,212,255,0.2);
+}
+
+.nav-link.active-mail {
+  color: var(--green);
+  background: var(--green-bg);
+  border-color: rgba(34,197,94,0.2);
+}
+
+.nav-link-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.nav-link.active-2fa .nav-link-dot  { background: var(--cyan);  box-shadow: 0 0 6px var(--cyan); }
+.nav-link.active-mail .nav-link-dot { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.nav-link:not(.active-2fa):not(.active-mail) .nav-link-dot { background: var(--muted); }
+
+.nav-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* History button (mail page) */
+.history-btn {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--muted2);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  padding: 7px 13px;
+  cursor: pointer;
+  transition: border-color .2s, color .2s;
+}
+.history-btn:hover { border-color: var(--green); color: var(--green); }
+.history-btn .badge {
+  background: var(--green);
+  color: #000;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 20px;
+  display: none;
+}
+
+/* ═══════════════════════════════════════════
+   PAGE CONTAINER
+═══════════════════════════════════════════ */
+.page {
+  display: none;
+  flex: 1;
+  position: relative;
+  z-index: 1;
+}
+.page.active { display: flex; }
+
+/* ═══════════════════════════════════════════
+   PAGE 1 — 2FA GENERATOR
+═══════════════════════════════════════════ */
+#page-2fa {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  min-height: calc(100vh - 60px);
+  font-family: 'Share Tech Mono', monospace;
+}
+
+/* Ambient glow for 2FA page */
+#page-2fa::before {
+  content: '';
+  position: absolute;
+  top: -100px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 300px;
+  background: radial-gradient(ellipse, rgba(0,102,255,0.07) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.tfa-container {
+  width: 100%;
+  max-width: 520px;
+  position: relative;
+  z-index: 1;
+}
+
+.tfa-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.shield-icon {
+  width: 68px; height: 68px;
+  margin: 0 auto 18px;
+}
+.shield-icon svg {
+  width: 100%; height: 100%;
+  filter: drop-shadow(0 0 12px var(--cyan));
+  animation: pulse-shield 2.5s ease-in-out infinite;
+}
+@keyframes pulse-shield {
+  0%, 100% { filter: drop-shadow(0 0 12px var(--cyan)); }
+  50%       { filter: drop-shadow(0 0 26px var(--cyan)) drop-shadow(0 0 44px rgba(0,212,255,0.3)); }
+}
+
+.tfa-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  background: linear-gradient(135deg, var(--cyan), var(--blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-transform: uppercase;
+}
+
+.tfa-subtitle {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 3px;
+  margin-top: 6px;
+  text-transform: uppercase;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 28px;
+  position: relative;
+  overflow: hidden;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+}
+
+.input-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+  display: block;
+}
+
+.input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.tfa-input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--cyan);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 15px;
+  letter-spacing: 2px;
+  padding: 14px 48px 14px 16px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+  text-transform: uppercase;
+}
+.tfa-input::placeholder {
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 1px;
+  font-size: 13px;
+}
+.tfa-input:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 20px rgba(0,212,255,0.2);
+}
+
+.input-icon {
+  position: absolute; right: 14px;
+  color: var(--muted); font-size: 16px;
+  pointer-events: none;
+}
+
+.options-row {
+  display: flex; gap: 12px; margin-bottom: 20px;
+}
+.option-group { flex: 1; }
+
+.tfa-select {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 1px;
+  padding: 10px 12px;
+  outline: none;
+  cursor: pointer;
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%234a6080' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  transition: border-color .2s;
+}
+.tfa-select:focus { border-color: var(--cyan); }
+
+.btn-generate {
+  width: 100%;
+  padding: 15px;
+  background: linear-gradient(135deg, var(--blue), var(--cyan));
+  border: none; border-radius: 8px;
+  color: #fff;
+  font-family: 'Orbitron', monospace;
+  font-size: 13px; font-weight: 700;
+  letter-spacing: 3px; text-transform: uppercase;
+  cursor: pointer;
+  transition: transform .1s, box-shadow .2s;
+  position: relative; overflow: hidden;
+  margin-bottom: 20px;
+}
+.btn-generate::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+  opacity: 0; transition: opacity .2s;
+}
+.btn-generate:hover { box-shadow: 0 0 30px rgba(0,102,255,0.5); }
+.btn-generate:hover::after { opacity: 1; }
+.btn-generate:active { transform: scale(0.98); }
+
+.result-box {
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 20px;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  animation: fadeUp .4s ease;
+  position: relative;
+}
+.result-box::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(0,212,255,0.04), transparent);
+  pointer-events: none;
+}
+.result-box.visible { display: flex; }
+
+.code-label {
+  font-size: 10px; letter-spacing: 2px;
+  color: var(--muted); text-transform: uppercase;
+}
+
+.otp-code {
+  font-family: 'Orbitron', monospace;
+  font-size: 42px; font-weight: 900;
+  letter-spacing: 10px;
+  color: var(--success);
+  text-shadow: 0 0 20px rgba(0,255,136,0.5);
+  animation: code-appear .4s cubic-bezier(0.22,1,0.36,1);
+}
+@keyframes code-appear {
+  from { opacity: 0; transform: scale(0.85); letter-spacing: 20px; }
+  to   { opacity: 1; transform: scale(1);    letter-spacing: 10px; }
+}
+
+.timer-wrapper { width: 100%; display: flex; align-items: center; gap: 10px; }
+.timer-bar { flex: 1; height: 4px; background: var(--border2); border-radius: 2px; overflow: hidden; }
+.timer-fill { height: 100%; border-radius: 2px; transition: width 1s linear, background-color .5s; background: var(--success); }
+.timer-text { font-size: 12px; color: var(--muted); min-width: 40px; text-align: right; }
+
+.btn-copy-otp {
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  color: var(--cyan);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px; letter-spacing: 2px;
+  padding: 8px 20px;
+  cursor: pointer; text-transform: uppercase;
+  transition: border-color .2s, background .2s, color .2s;
+}
+.btn-copy-otp:hover { border-color: var(--cyan); background: rgba(0,212,255,0.08); }
+.btn-copy-otp.copied { border-color: var(--success); color: var(--success); background: rgba(0,255,136,0.08); }
+
+.error-msg {
+  color: var(--danger); font-size: 11px; letter-spacing: 1px;
+  margin-top: -12px; margin-bottom: 8px;
+  display: none; animation: fadeUp .3s;
+}
+.error-msg.visible { display: block; }
+
+.info-row {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 10px; color: var(--muted); letter-spacing: 1px; margin-top: 4px;
+}
+
+.status-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--success); display: inline-block; margin-right: 6px;
+  animation: blink 1.5s ease-in-out infinite;
+}
+@keyframes blink { 0%,100% { opacity:1; } 50% { opacity:.2; } }
+
+/* ═══════════════════════════════════════════
+   PAGE 2 — TEMP MAIL
+═══════════════════════════════════════════ */
+#page-mail {
+  flex-direction: column;
+  min-height: calc(100vh - 60px);
+}
+
+/* Ambient glow for mail page */
+#page-mail::before {
+  content: '';
+  position: absolute;
+  top: -150px; left: 50%;
+  transform: translateX(-50%);
+  width: 700px; height: 350px;
+  background: radial-gradient(ellipse, rgba(34,197,94,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* ─ Welcome screen ─ */
+#mailWelcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  padding: 60px 20px;
+  animation: fadeUp .5s ease;
+  position: relative; z-index: 1;
+}
+
+.mail-welcome-icon {
+  width: 90px; height: 90px;
+  background: linear-gradient(135deg, #1a2e1e, #162019);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-radius: 22px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 40px;
+  margin-bottom: 28px;
+  box-shadow: 0 0 40px rgba(34,197,94,0.12);
+  animation: float 3s ease-in-out infinite;
+}
+@keyframes float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px); } }
+
+#mailWelcome h2 { font-size: 26px; font-weight: 600; color: #fff; margin-bottom: 12px; }
+#mailWelcome p  { color: #6b9b77; font-size: 15px; text-align: center; line-height: 1.7; max-width: 380px; margin-bottom: 32px; }
+
+.features { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 36px; }
+.feature-tag {
+  display: flex; align-items: center; gap: 6px;
+  background: #162019;
+  border: 1px solid #1e2e21;
+  border-radius: 20px;
+  padding: 7px 14px;
+  font-size: 13px; color: #6b9b77;
+}
+
+.btn-green {
+  display: flex; align-items: center; gap: 8px;
+  background: linear-gradient(135deg, var(--green-dim), var(--green));
+  border: none; border-radius: 10px;
+  color: #fff;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px; font-weight: 600;
+  padding: 14px 32px; cursor: pointer;
+  transition: transform .15s, box-shadow .2s;
+  box-shadow: 0 4px 24px rgba(34,197,94,0.3);
+}
+.btn-green:hover  { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(34,197,94,0.4); }
+.btn-green:active { transform: scale(0.97); }
+.btn-green:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+
+/* ─ Inbox layout ─ */
+#mailInbox {
+  display: none;
+  flex-direction: column;
+  flex: 1;
+  padding: 18px 22px;
+  gap: 14px;
+  position: relative; z-index: 1;
+  min-height: 0;
+}
+
+.email-bar {
+  background: #0f1629;
+  border: 1px solid #1e2d4a;
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  display: flex; align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap; gap: 12px;
+  flex-shrink: 0;
+}
+
+.email-info label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: #4d7a59; display: block; margin-bottom: 4px; }
+.email-address { font-family: 'DM Mono', monospace; font-size: 15px; color: var(--green); font-weight: 500; word-break: break-all; }
+
+.email-meta { display: flex; align-items: center; gap: 14px; margin-top: 8px; flex-wrap: wrap; }
+.toggle-wrap { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #6b9b77; }
+.toggle { width: 36px; height: 20px; background: var(--green); border-radius: 10px; position: relative; cursor: pointer; transition: background .2s; }
+.toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; background: #fff; border-radius: 50%; transition: transform .2s; }
+.toggle.off { background: #1e2d4a; }
+.toggle.on::after  { transform: translateX(16px); }
+.toggle.off::after { transform: translateX(0); }
+.msg-count { font-size: 12px; color: #6b9b77; display: flex; align-items: center; gap: 6px; }
+.msg-count::before { content: '✉'; font-size: 13px; }
+
+.action-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-sm {
+  display: flex; align-items: center; gap: 6px;
+  background: #0d1120; border: 1px solid #1e2d4a; border-radius: 8px;
+  color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 12px;
+  padding: 8px 13px; cursor: pointer;
+  transition: border-color .2s, background .2s, color .2s;
+}
+.btn-sm:hover  { border-color: var(--green); background: rgba(34,197,94,0.08); }
+.btn-sm.danger:hover { border-color: var(--danger); background: rgba(239,68,68,0.08); color: var(--danger); }
+.btn-sm.hilight { border-color: var(--green); background: rgba(34,197,94,0.1); color: var(--green); }
+
+.inbox-layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+  height: calc(100vh - 60px - 140px);
+}
+
+.inbox-panel, .reader-panel {
+  background: #0f1629;
+  border: 1px solid #1e2d4a;
+  border-radius: var(--radius);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid #1a2540;
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 600; color: var(--text);
+  flex-shrink: 0;
+}
+.panel-header .ph-icon { font-size: 14px; color: var(--green); }
+
+.email-list { flex: 1; overflow-y: auto; padding: 8px; }
+.email-list::-webkit-scrollbar { width: 4px; }
+.email-list::-webkit-scrollbar-thumb { background: #1e2d4a; border-radius: 2px; }
+
+/* skeleton */
+.skel-wrap { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+.skel-item { display: flex; flex-direction: column; gap: 6px; }
+.skel-line {
+  height: 10px; border-radius: 4px;
+  background: linear-gradient(90deg, #1a2540 25%, #1e2d4a 50%, #1a2540 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+@keyframes shimmer { 0% { background-position:200% 0; } 100% { background-position:-200% 0; } }
+
+.email-item {
+  padding: 11px; border-radius: 8px; cursor: pointer;
+  transition: background .15s, border-color .15s;
+  border: 1px solid transparent; margin-bottom: 3px;
+}
+.email-item:hover   { background: #0d1120; border-color: #1e2d4a; }
+.email-item.active  { background: rgba(34,197,94,0.08); border-color: rgba(34,197,94,0.3); }
+.email-item.unread .ei-subject { color: #fff; font-weight: 600; }
+.ei-from    { font-size: 11px; color: #6b9b77; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ei-subject { font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+.ei-meta    { display: flex; align-items: center; justify-content: space-between; }
+.ei-time    { font-size: 11px; color: #4d7a59; }
+.ei-dot     { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 180px; color: #6b9b77; font-size: 13px; gap: 8px; }
+.empty-state .icon { font-size: 30px; opacity: .35; }
+
+.reader-placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #4d7a59; }
+.reader-placeholder .icon { font-size: 38px; opacity: .25; }
+.reader-placeholder p { font-size: 14px; }
+
+.email-reader { display: none; flex-direction: column; height: 100%; }
+.reader-header { padding: 18px 22px 14px; border-bottom: 1px solid #1a2540; flex-shrink: 0; }
+.reader-subject { font-size: 17px; font-weight: 600; color: #fff; margin-bottom: 10px; line-height: 1.4; }
+.reader-meta { display: flex; flex-direction: column; gap: 4px; }
+.rm-row { display: flex; gap: 8px; font-size: 12px; }
+.rm-label { color: #4d7a59; min-width: 36px; }
+.rm-value { color: #6b9b77; }
+.reader-body { flex: 1; overflow-y: auto; padding: 18px 22px; font-size: 14px; line-height: 1.75; color: var(--text); word-break: break-word; }
+.reader-body::-webkit-scrollbar { width: 4px; }
+.reader-body::-webkit-scrollbar-thumb { background: #1e2d4a; border-radius: 2px; }
+
+/* ─ History modal ─ */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.75);
+  backdrop-filter: blur(6px);
+  z-index: 200;
+  display: none; align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; animation: fadeIn .2s; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.modal {
+  background: #0f1629;
+  border: 1px solid #1e2d4a;
+  border-radius: 16px; padding: 24px;
+  width: 90%; max-width: 420px;
+  animation: slideUp .25s ease;
+}
+@keyframes slideUp { from { transform: translateY(16px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.modal-header h3 { font-size: 15px; font-weight: 600; }
+.modal-close { background: none; border: none; color: #4d7a59; font-size: 20px; cursor: pointer; transition: color .2s; }
+.modal-close:hover { color: var(--danger); }
+
+.history-list { display: flex; flex-direction: column; gap: 7px; }
+.history-item {
+  display: flex; align-items: center; justify-content: space-between;
+  background: #0d1120; border: 1px solid #1a2540; border-radius: 8px;
+  padding: 11px 14px;
+  font-family: 'DM Mono', monospace; font-size: 12px; color: var(--green);
+  cursor: pointer; transition: border-color .2s;
+}
+.history-item:hover { border-color: var(--green); }
+.hi-time { font-family: 'DM Sans', sans-serif; font-size: 11px; color: #4d7a59; }
+.history-empty { color: #4d7a59; font-size: 13px; text-align: center; padding: 20px; }
+
+/* ═══════════════════════════════════════════
+   SHARED UTILS
+═══════════════════════════════════════════ */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.spinner {
+  display: inline-block; width: 15px; height: 15px;
+  border: 2px solid rgba(255,255,255,.3);
+  border-top-color: #fff;
+  border-radius: 50%; animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Global toast */
+#toast {
+  position: fixed;
+  bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 10px 20px;
+  font-size: 13px; color: var(--text);
+  z-index: 300;
+  transition: transform .3s ease;
+  pointer-events: none; white-space: nowrap;
+}
+#toast.show { transform: translateX(-50%) translateY(0); }
+
+/* Responsive */
+@media (max-width: 700px) {
+  .inbox-layout { grid-template-columns: 1fr; height: auto; }
+  .reader-panel { min-height: 280px; }
+  .nav-brand-text { display: none; }
+  .tfa-title { font-size: 22px; letter-spacing: 2px; }
+  .otp-code { font-size: 32px; letter-spacing: 6px; }
+  .card { padding: 20px; }
+  #mailInbox { padding: 12px; }
+  .btn-sm .label { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════ NAVBAR ═══════ -->
+<nav>
+  <div class="nav-brand" onclick="navigate('2fa')" style="cursor:pointer">
+    <div class="nav-brand-icon">🔐</div>
+    <div class="nav-brand-text">SEC·TOOLKIT</div>
+  </div>
+  <div class="nav-divider"></div>
+  <div class="nav-links">
+    <div class="nav-link active-2fa" id="nav-2fa" onclick="navigate('2fa')">
+      <div class="nav-link-dot"></div>
+      🛡 2FA Generator
+    </div>
+    <div class="nav-link" id="nav-mail" onclick="navigate('mail')">
+      <div class="nav-link-dot"></div>
+      ✉ Temp Mail
+    </div>
+  </div>
+  <div class="nav-right">
+    <button class="history-btn" id="historyBtn" style="display:none" onclick="openHistory()">
+      🕐 History <span class="badge" id="historyBadge"></span>
+    </button>
+  </div>
+</nav>
+
+<!-- ═══════ PAGE: 2FA ═══════ -->
+<div class="page active" id="page-2fa">
+  <div class="tfa-container">
+    <div class="tfa-header">
+      <div class="shield-icon">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M32 4L8 14V30C8 43.3 18.4 55.7 32 60C45.6 55.7 56 43.3 56 30V14L32 4Z"
+                fill="rgba(0,212,255,0.1)" stroke="#00d4ff" stroke-width="1.5"/>
+          <path d="M23 32L29 38L41 26" stroke="#00ff88" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="32" cy="30" r="3" fill="rgba(0,212,255,0.3)"/>
+        </svg>
+      </div>
+      <div class="tfa-title">2FA Generator</div>
+      <div class="tfa-subtitle">One-Time Password • TOTP / RFC 6238</div>
+    </div>
+
+    <div class="card">
+      <label class="input-label">🔑 Secret Key (Base32)</label>
+      <div class="input-wrapper">
+        <input class="tfa-input" type="text" id="secretKey"
+               placeholder="Nhập mã bí mật (vd: JBSWY3DPEHPK3PXP)"
+               autocomplete="off" spellcheck="false">
+        <span class="input-icon">⌨</span>
+      </div>
+
+      <div id="errorMsg" class="error-msg">⚠ Mã bí mật không hợp lệ.</div>
+
+      <div class="options-row">
+        <div class="option-group">
+          <label class="input-label">Số chữ số</label>
+          <select class="tfa-select" id="digits">
+            <option value="6">6 chữ số</option>
+            <option value="8">8 chữ số</option>
+          </select>
+        </div>
+        <div class="option-group">
+          <label class="input-label">Chu kỳ (giây)</label>
+          <select class="tfa-select" id="period">
+            <option value="30">30 giây</option>
+            <option value="60">60 giây</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn-generate" onclick="generateTOTP()">⚡ Tạo mã OTP</button>
+
+      <div class="result-box" id="resultBox">
+        <div class="code-label"><span class="status-dot"></span>Mã xác thực của bạn</div>
+        <div class="otp-code" id="otpCode">------</div>
+        <div class="timer-wrapper">
+          <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+          <div class="timer-text" id="timerText">--s</div>
+        </div>
+        <button class="btn-copy-otp" id="copyOtpBtn" onclick="copyOTP()">⎘ Sao chép</button>
+      </div>
+
+      <div class="info-row" style="margin-top:16px">
+        <span>TOTP • SHA-1 • RFC 6238</span>
+        <span id="currentTime">--:--:--</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ PAGE: TEMP MAIL ═══════ -->
+<div class="page" id="page-mail">
+
+  <!-- Welcome -->
+  <div id="mailWelcome">
+    <div class="mail-welcome-icon">✉</div>
+    <h2>Generate a Temp Email</h2>
+    <p>Tạo địa chỉ email dùng một lần ngay lập tức.<br>Không cần đăng ký. Nhận email theo thời gian thực.</p>
+    <div class="features">
+      <div class="feature-tag"><span>🔒</span> Private & Anonymous</div>
+      <div class="feature-tag"><span>⚡</span> Instant Setup</div>
+      <div class="feature-tag"><span>🔄</span> Auto-Refresh</div>
+    </div>
+    <button class="btn-green" id="welcomeGenBtn" onclick="generateEmail()">
+      <span>+</span> Generate Email
+    </button>
+  </div>
+
+  <!-- Inbox -->
+  <div id="mailInbox">
+    <!-- Email bar -->
+    <div class="email-bar">
+      <div class="email-info">
+        <label>Your Temp Email</label>
+        <div class="email-address" id="emailAddress">—</div>
+        <div class="email-meta">
+          <div class="toggle-wrap">
+            <div class="toggle on" id="autoRefreshToggle" onclick="toggleAutoRefresh()"></div>
+            Auto-refresh (5s)
+          </div>
+          <div class="msg-count" id="msgCount">0 messages</div>
+        </div>
+      </div>
+      <div class="action-btns">
+        <button class="btn-sm" onclick="generateEmail()">+ <span class="label">New</span></button>
+        <button class="btn-sm" id="copyMailBtn" onclick="copyEmail()">⎘ <span class="label">Copy</span></button>
+        <button class="btn-sm" onclick="refreshInbox()">↻ <span class="label">Refresh</span></button>
+        <button class="btn-sm danger" onclick="deleteEmail()">🗑 <span class="label">Delete</span></button>
+      </div>
+    </div>
+
+    <!-- Layout -->
+    <div class="inbox-layout">
+      <div class="inbox-panel">
+        <div class="panel-header"><span class="ph-icon">📥</span> Inbox</div>
+        <div class="email-list" id="emailList">
+          <div class="skel-wrap" id="skelList">
+            <div class="skel-item"><div class="skel-line" style="width:65%"></div><div class="skel-line" style="width:88%"></div></div>
+            <div class="skel-item"><div class="skel-line" style="width:55%"></div><div class="skel-line" style="width:78%"></div></div>
+            <div class="skel-item"><div class="skel-line" style="width:72%"></div><div class="skel-line" style="width:82%"></div></div>
+            <div class="skel-item"><div class="skel-line" style="width:60%"></div><div class="skel-line" style="width:70%"></div></div>
+            <div class="skel-item"><div class="skel-line" style="width:68%"></div><div class="skel-line" style="width:90%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reader-panel">
+        <div class="reader-placeholder" id="readerPlaceholder">
+          <div class="icon">👁</div>
+          <p>Select an email to read</p>
+        </div>
+        <div class="email-reader" id="emailReader">
+          <div class="reader-header">
+            <div class="reader-subject" id="readerSubject"></div>
+            <div class="reader-meta">
+              <div class="rm-row"><span class="rm-label">From</span><span class="rm-value" id="readerFrom"></span></div>
+              <div class="rm-row"><span class="rm-label">To</span><span class="rm-value" id="readerTo"></span></div>
+              <div class="rm-row"><span class="rm-label">Date</span><span class="rm-value" id="readerDate"></span></div>
+            </div>
+          </div>
+          <div class="reader-body" id="readerBody"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- History modal -->
+<div class="modal-overlay" id="historyModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>📋 Email History</h3>
+      <button class="modal-close" onclick="closeHistory()">×</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ═══════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════ -->
+<script>
+/* ─── NAVIGATION ─── */
+let currentPage = '2fa';
+
+function navigate(page) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l => {
+    l.classList.remove('active-2fa', 'active-mail');
+  });
+
+  document.getElementById(`page-${page}`).classList.add('active');
+  document.getElementById(`nav-${page}`).classList.add(page === '2fa' ? 'active-2fa' : 'active-mail');
+
+  // Show/hide history btn
+  document.getElementById('historyBtn').style.display = page === 'mail' ? 'flex' : 'none';
+}
+
+/* ─── TOAST ─── */
+function showToast(msg, duration = 2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+/* ══════════════════════════════════
+   2FA GENERATOR LOGIC
+══════════════════════════════════ */
+function base32Decode(input) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const clean = input.toUpperCase().replace(/[^A-Z2-7]/g, '');
+  let bits = 0, value = 0;
+  const output = [];
+  for (const char of clean) {
+    const idx = alphabet.indexOf(char);
+    if (idx === -1) continue;
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      output.push((value >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return new Uint8Array(output);
+}
+
+async function hmacSha1(keyBytes, message) {
+  const key = await crypto.subtle.importKey(
+    'raw', keyBytes, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']
+  );
+  return new Uint8Array(await crypto.subtle.sign('HMAC', key, message));
+}
+
+async function computeTOTP(secret, period = 30, digits = 6) {
+  const keyBytes = base32Decode(secret);
+  if (keyBytes.length === 0) throw new Error('Invalid secret');
+  const counter = Math.floor(Date.now() / 1000 / period);
+  const msg = new DataView(new ArrayBuffer(8));
+  msg.setUint32(4, counter, false);
+  const hmac = await hmacSha1(keyBytes, msg.buffer);
+  const offset = hmac[19] & 0x0f;
+  const code = ((hmac[offset] & 0x7f) << 24) | ((hmac[offset+1] & 0xff) << 16) |
+               ((hmac[offset+2] & 0xff) << 8)  |  (hmac[offset+3] & 0xff);
+  return String(code % Math.pow(10, digits)).padStart(digits, '0');
+}
+
+let tfaTimerInterval = null;
+let tfaRefreshInterval = null;
+let tfaSecret = '', tfaPeriod = 30, tfaDigits = 6;
+
+async function generateTOTP() {
+  const secret = document.getElementById('secretKey').value.trim();
+  const digits = parseInt(document.getElementById('digits').value);
+  const period = parseInt(document.getElementById('period').value);
+  const errEl = document.getElementById('errorMsg');
+  errEl.classList.remove('visible');
+
+  if (!secret) {
+    errEl.textContent = '⚠ Vui lòng nhập mã bí mật.';
+    errEl.classList.add('visible');
+    return;
+  }
+  try {
+    const code = await computeTOTP(secret, period, digits);
+    tfaSecret = secret; tfaPeriod = period; tfaDigits = digits;
+    document.getElementById('otpCode').textContent = fmtCode(code, digits);
+    document.getElementById('resultBox').classList.add('visible');
+    startTFATimer(period);
+    clearInterval(tfaRefreshInterval);
+    tfaRefreshInterval = setInterval(async () => {
+      try { animateOTP(fmtCode(await computeTOTP(tfaSecret, tfaPeriod, tfaDigits), tfaDigits)); } catch(e) {}
+    }, 1000);
+  } catch(e) {
+    errEl.textContent = '⚠ Mã bí mật không hợp lệ. Vui lòng kiểm tra lại.';
+    errEl.classList.add('visible');
+  }
+}
+
+function fmtCode(code, digits) {
+  return digits === 6 ? code.slice(0,3) + ' ' + code.slice(3) : code.slice(0,4) + ' ' + code.slice(4);
+}
+
+function animateOTP(newCode) {
+  const el = document.getElementById('otpCode');
+  if (el.textContent !== newCode) {
+    el.style.animation = 'none'; el.offsetHeight;
+    el.style.animation = 'code-appear .4s cubic-bezier(0.22,1,0.36,1)';
+    el.textContent = newCode;
+  }
+}
+
+function startTFATimer(period) {
+  clearInterval(tfaTimerInterval);
+  const tick = () => {
+    const now = Math.floor(Date.now() / 1000);
+    const rem = period - (now % period);
+    const pct = (rem / period) * 100;
+    document.getElementById('timerFill').style.width = pct + '%';
+    document.getElementById('timerFill').style.background = rem <= 5 ? '#ff3366' : rem <= 10 ? '#f59e0b' : '#00ff88';
+    document.getElementById('timerText').textContent = rem + 's';
+  };
+  tick();
+  tfaTimerInterval = setInterval(tick, 500);
+}
+
+function copyOTP() {
+  const raw = document.getElementById('otpCode').textContent.replace(/\s/g,'');
+  navigator.clipboard.writeText(raw).then(() => {
+    const btn = document.getElementById('copyOtpBtn');
+    btn.textContent = '✓ Đã sao chép!'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '⎘ Sao chép'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// Clock
+const updateClock = () => {
+  document.getElementById('currentTime').textContent = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+};
+updateClock(); setInterval(updateClock, 1000);
+
+document.getElementById('secretKey').addEventListener('keydown', e => { if (e.key === 'Enter') generateTOTP(); });
+
+/* ══════════════════════════════════
+   TEMP MAIL LOGIC
+══════════════════════════════════ */
+const API = 'https://api.mail.tm';
+let mailEmail = null, mailToken = null, mailAccountId = null;
+let mailMessages = [];
+let mailAutoRefresh = true;
+let mailTimer = null, mailSkipRefresh = false;
+let mailHistory = JSON.parse(localStorage.getItem('tempmail_history') || '[]');
+
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtTime(iso) {
+  const d = new Date(iso), diff = new Date() - d;
+  if (diff < 60000) return 'Vừa xong';
+  if (diff < 3600000) return Math.floor(diff/60000) + ' phút trước';
+  if (diff < 86400000) return Math.floor(diff/3600000) + ' giờ trước';
+  return d.toLocaleDateString('vi-VN');
+}
+function fmtFull(iso) { return new Date(iso).toLocaleString('vi-VN', { hour12: false }); }
+
+async function generateEmail() {
+  const btn = document.getElementById('welcomeGenBtn');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Đang tạo...'; }
+  stopMailRefresh();
+
+  try {
+    const domRes  = await fetch(`${API}/domains?page=1`);
+    const domData = await domRes.json();
+    const domain  = domData['hydra:member'][0].domain;
+    const user     = Math.random().toString(36).slice(2,10) + Math.floor(Math.random()*99);
+    const address  = `${user}@${domain}`;
+    const password = Math.random().toString(36).slice(2,18);
+
+    const accRes = await fetch(`${API}/accounts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ address, password })
+    });
+    if (!accRes.ok) throw new Error('account failed');
+    const acc = await accRes.json();
+    mailAccountId = acc.id;
+
+    const tokRes = await fetch(`${API}/token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ address, password })
+    });
+    if (!tokRes.ok) throw new Error('token failed');
+    mailToken = (await tokRes.json()).token;
+    mailEmail = address;
+
+    // History
+    mailHistory.unshift({ address, createdAt: new Date().toISOString() });
+    if (mailHistory.length > 10) mailHistory = mailHistory.slice(0, 10);
+    localStorage.setItem('tempmail_history', JSON.stringify(mailHistory));
+    updateHistoryBadge();
+
+    document.getElementById('emailAddress').textContent = address;
+    document.getElementById('mailWelcome').style.display = 'none';
+    const inbox = document.getElementById('mailInbox');
+    inbox.style.display = 'flex';
+
+    await loadMessages();
+    if (mailAutoRefresh) startMailRefresh();
+  } catch(e) {
+    showToast('❌ Lỗi kết nối API. Thử lại sau.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = '<span>+</span> Generate Email'; }
+  }
+}
+
+async function loadMessages() {
+  if (!mailToken || mailSkipRefresh) { mailSkipRefresh = false; return; }
+  try {
+    const res  = await fetch(`${API}/messages`, { headers: { Authorization: `Bearer ${mailToken}` } });
+    const data = await res.json();
+    mailMessages = data['hydra:member'] || [];
+    const n = mailMessages.length;
+    document.getElementById('msgCount').textContent = `${n} message${n !== 1 ? 's' : ''}`;
+    renderList(mailMessages);
+  } catch(e) {}
+}
+
+function renderList(msgs) {
+  const list = document.getElementById('emailList');
+  document.getElementById('skelList').style.display = 'none';
+  if (msgs.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">📭</div><p>Chưa có email nào</p></div>`;
+    return;
+  }
+  list.innerHTML = msgs.map((m, i) => `
+    <div class="email-item ${!m.seen ? 'unread' : ''}" onclick="openMessage(${i})" id="msg-${i}">
+      <div class="ei-from">${escHtml(m.from?.address || 'Unknown')}</div>
+      <div class="ei-subject">${escHtml(m.subject || '(No subject)')}</div>
+      <div class="ei-meta">
+        <span class="ei-time">${fmtTime(m.createdAt)}</span>
+        ${!m.seen ? '<span class="ei-dot"></span>' : ''}
+      </div>
+    </div>`).join('');
+}
+
+async function openMessage(i) {
+  const msg = mailMessages[i];
+  if (!msg || !mailToken) return;
+  document.querySelectorAll('.email-item').forEach(el => el.classList.remove('active'));
+  const el = document.getElementById(`msg-${i}`);
+  if (el) { el.classList.add('active'); el.classList.remove('unread'); }
+  try {
+    const res  = await fetch(`${API}/messages/${msg.id}`, { headers: { Authorization: `Bearer ${mailToken}` } });
+    const full = await res.json();
+    document.getElementById('readerPlaceholder').style.display = 'none';
+    const reader = document.getElementById('emailReader');
+    reader.style.display = 'flex';
+    document.getElementById('readerSubject').textContent = full.subject || '(No subject)';
+    document.getElementById('readerFrom').textContent    = full.from?.address || '—';
+    document.getElementById('readerTo').textContent      = mailEmail;
+    document.getElementById('readerDate').textContent    = fmtFull(full.createdAt);
+    const bodyEl = document.getElementById('readerBody');
+    const html = full.html?.[0];
+    if (html) { bodyEl.innerHTML = html; } else { bodyEl.textContent = full.text || ''; }
+    mailSkipRefresh = true;
+  } catch(e) { showToast('❌ Không thể tải email.'); }
+}
+
+function startMailRefresh() { stopMailRefresh(); mailTimer = setInterval(loadMessages, 5000); }
+function stopMailRefresh()  { if (mailTimer) { clearInterval(mailTimer); mailTimer = null; } }
+
+async function refreshInbox() { await loadMessages(); showToast('🔄 Đã làm mới hộp thư'); }
+
+function toggleAutoRefresh() {
+  mailAutoRefresh = !mailAutoRefresh;
+  const t = document.getElementById('autoRefreshToggle');
+  t.classList.toggle('on', mailAutoRefresh);
+  t.classList.toggle('off', !mailAutoRefresh);
+  mailAutoRefresh ? (startMailRefresh(), showToast('✅ Auto-refresh bật')) : (stopMailRefresh(), showToast('⏸ Auto-refresh tắt'));
+}
+
+function copyEmail() {
+  if (!mailEmail) return;
+  navigator.clipboard.writeText(mailEmail).then(() => {
+    const btn = document.getElementById('copyMailBtn');
+    btn.classList.add('hilight'); btn.innerHTML = '✓ <span class="label">Copied!</span>';
+    showToast('📋 Đã sao chép địa chỉ email');
+    setTimeout(() => { btn.classList.remove('hilight'); btn.innerHTML = '⎘ <span class="label">Copy</span>'; }, 2000);
+  });
+}
+
+async function deleteEmail() {
+  if (!mailAccountId || !mailToken) return;
+  stopMailRefresh();
+  try { await fetch(`${API}/accounts/${mailAccountId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${mailToken}` } }); } catch(e) {}
+  mailEmail = null; mailToken = null; mailAccountId = null; mailMessages = [];
+  document.getElementById('mailInbox').style.display = 'none';
+  const ws = document.getElementById('mailWelcome');
+  ws.style.display = 'flex'; ws.style.animation = 'none'; ws.offsetHeight; ws.style.animation = 'fadeUp .5s ease';
+  document.getElementById('readerPlaceholder').style.display = 'flex';
+  document.getElementById('emailReader').style.display = 'none';
+  showToast('🗑 Đã xóa email tạm');
+}
+
+/* ─── History ─── */
+function updateHistoryBadge() {
+  const badge = document.getElementById('historyBadge');
+  badge.textContent = mailHistory.length;
+  badge.style.display = mailHistory.length > 0 ? 'inline' : 'none';
+}
+
+function openHistory() {
+  document.getElementById('historyModal').classList.add('open');
+  const list = document.getElementById('historyList');
+  list.innerHTML = mailHistory.length === 0
+    ? '<div class="history-empty">Chưa có lịch sử.</div>'
+    : mailHistory.map(h => `
+        <div class="history-item" onclick="copyHist('${h.address}')">
+          <span>${escHtml(h.address)}</span>
+          <span class="hi-time">${fmtFull(h.createdAt)}</span>
+        </div>`).join('');
+}
+
+function closeHistory() { document.getElementById('historyModal').classList.remove('open'); }
+function copyHist(addr) {
+  navigator.clipboard.writeText(addr).then(() => { showToast('📋 Đã sao chép: ' + addr); closeHistory(); });
+}
+
+document.getElementById('historyModal').addEventListener('click', function(e) { if (e.target === this) closeHistory(); });
+
+updateHistoryBadge();
+</script>
+</body>
+</html>
