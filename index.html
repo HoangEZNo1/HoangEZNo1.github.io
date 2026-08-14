@@ -1090,12 +1090,46 @@ document.getElementById('secretKey').addEventListener('keydown', e => { if (e.ke
 /* ══════════════════════════════════
    TEMP MAIL LOGIC
 ══════════════════════════════════ */
-const API = 'https://api.mail.tm';
+// mail.tm and mail.gw are mirror services run by the same team with an
+// identical API. If one is down/overloaded we fall back to the other.
+const MAIL_ENDPOINTS = ['https://api.mail.tm', 'https://api.mail.gw'];
+let API = MAIL_ENDPOINTS[0]; // active base, locked once an account is created on it
 let mailEmail = null, mailToken = null, mailAccountId = null;
 let mailMessages = [];
 let mailAutoRefresh = true;
 let mailTimer = null, mailSkipRefresh = false;
 let mailHistory = JSON.parse(localStorage.getItem('tempmail_history') || '[]');
+
+// fetch with a timeout so a hung/overloaded server fails fast instead of
+// leaving the UI stuck on "Đang tạo..." forever
+async function fetchTimeout(url, options = {}, ms = 8000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Try each mail API endpoint until one responds with a usable domain list.
+// Returns { base, domain }. Throws a descriptive Error if all fail.
+async function pickWorkingEndpoint() {
+  let lastErr = null;
+  for (const base of MAIL_ENDPOINTS) {
+    try {
+      const res = await fetchTimeout(`${base}/domains?page=1`, {}, 8000);
+      if (!res.ok) { lastErr = new Error(`HTTP ${res.status} từ ${base}`); continue; }
+      const data = await res.json();
+      const domains = (data['hydra:member'] || []).filter(d => d.isActive !== false);
+      if (!domains.length) { lastErr = new Error(`${base} không có domain khả dụng`); continue; }
+      return { base, domain: domains[0].domain };
+    } catch (e) {
+      lastErr = e.name === 'AbortError' ? new Error(`${base} không phản hồi (timeout)`) : e;
+    }
+  }
+  throw lastErr || new Error('Không có API nào khả dụng');
+}
 
 function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function fmtTime(iso) {
@@ -1107,34 +1141,50 @@ function fmtTime(iso) {
 }
 function fmtFull(iso) { return new Date(iso).toLocaleString('vi-VN', { hour12: false }); }
 
-async function generateEmail() {
+async function generateEmail(retryCount = 0) {
   const btn = document.getElementById('welcomeGenBtn');
   if (btn) { btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Đang tạo...'; }
   stopMailRefresh();
 
   try {
-    const domRes  = await fetch(`${API}/domains?page=1`);
-    const domData = await domRes.json();
-    const domain  = domData['hydra:member'][0].domain;
+    // 1) find a working endpoint + active domain (tries mail.tm, then mail.gw)
+    const { base, domain } = await pickWorkingEndpoint();
+    API = base;
+
     const user     = Math.random().toString(36).slice(2,10) + Math.floor(Math.random()*99);
     const address  = `${user}@${domain}`;
     const password = Math.random().toString(36).slice(2,18);
 
-    const accRes = await fetch(`${API}/accounts`, {
+    // 2) create account
+    const accRes = await fetchTimeout(`${API}/accounts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ address, password })
-    });
-    if (!accRes.ok) throw new Error('account failed');
+    }, 8000);
+
+    if (accRes.status === 429) {
+      // rate limited — wait a beat and retry once automatically
+      if (retryCount < 1) {
+        showToast('⏳ API đang giới hạn tốc độ, thử lại sau 2s...');
+        await new Promise(r => setTimeout(r, 2000));
+        return generateEmail(retryCount + 1);
+      }
+      throw new Error('Bị giới hạn tốc độ (429). Vui lòng thử lại sau ít phút.');
+    }
+    if (!accRes.ok) {
+      const body = await accRes.text().catch(() => '');
+      throw new Error(`Tạo tài khoản thất bại (HTTP ${accRes.status}) ${body ? '– ' + body.slice(0,120) : ''}`);
+    }
     const acc = await accRes.json();
     mailAccountId = acc.id;
 
-    const tokRes = await fetch(`${API}/token`, {
+    // 3) get auth token
+    const tokRes = await fetchTimeout(`${API}/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ address, password })
-    });
-    if (!tokRes.ok) throw new Error('token failed');
+    }, 8000);
+    if (!tokRes.ok) throw new Error(`Lấy token thất bại (HTTP ${tokRes.status})`);
     mailToken = (await tokRes.json()).token;
     mailEmail = address;
 
@@ -1152,7 +1202,9 @@ async function generateEmail() {
     await loadMessages();
     if (mailAutoRefresh) startMailRefresh();
   } catch(e) {
-    showToast('❌ Lỗi kết nối API. Thử lại sau.');
+    console.error('generateEmail error:', e);
+    const msg = e && e.message ? e.message : 'Không rõ nguyên nhân';
+    showToast(`❌ Lỗi kết nối API: ${msg}`, 4000);
   } finally {
     if (btn) { btn.disabled = false; btn.innerHTML = '<span>+</span> Generate Email'; }
   }
@@ -1161,13 +1213,22 @@ async function generateEmail() {
 async function loadMessages() {
   if (!mailToken || mailSkipRefresh) { mailSkipRefresh = false; return; }
   try {
-    const res  = await fetch(`${API}/messages`, { headers: { Authorization: `Bearer ${mailToken}` } });
+    const res = await fetchTimeout(`${API}/messages`, { headers: { Authorization: `Bearer ${mailToken}` } }, 8000);
+    if (res.status === 401) {
+      showToast('❌ Phiên đã hết hạn, hãy tạo email mới.');
+      stopMailRefresh();
+      return;
+    }
+    if (!res.ok) { showToast(`❌ Không tải được hộp thư (HTTP ${res.status})`); return; }
     const data = await res.json();
     mailMessages = data['hydra:member'] || [];
     const n = mailMessages.length;
     document.getElementById('msgCount').textContent = `${n} message${n !== 1 ? 's' : ''}`;
     renderList(mailMessages);
-  } catch(e) {}
+  } catch(e) {
+    console.error('loadMessages error:', e);
+    // Silent on auto-refresh ticks to avoid spamming toasts, but log it.
+  }
 }
 
 function renderList(msgs) {
