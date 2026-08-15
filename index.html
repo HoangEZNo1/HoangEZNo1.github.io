@@ -107,6 +107,12 @@ nav {
   gap: 10px;
   margin-right: 28px;
   text-decoration: none;
+  transition: opacity .2s;
+}
+.nav-brand:hover { opacity: 0.8; }
+.nav-brand:hover .nav-brand-icon {
+  box-shadow: 0 0 24px var(--blue-glow);
+  transform: scale(1.06);
 }
 
 .nav-brand-icon {
@@ -117,6 +123,7 @@ nav {
   font-size: 18px;
   box-shadow: 0 0 16px var(--blue-glow);
   flex-shrink: 0;
+  transition: box-shadow .2s, transform .2s;
 }
 
 .nav-brand-text {
@@ -305,6 +312,11 @@ nav {
   padding: 28px;
   position: relative;
   overflow: hidden;
+  transition: border-color .25s, box-shadow .25s;
+}
+.card:hover {
+  border-color: rgba(0,212,255,0.28);
+  box-shadow: 0 8px 40px rgba(0,212,255,0.08);
 }
 .card::before {
   content: '';
@@ -349,6 +361,9 @@ nav {
   text-transform: none;
   letter-spacing: 1px;
   font-size: 15px;
+}
+.tfa-input:hover {
+  border-color: rgba(0,212,255,0.4);
 }
 .tfa-input:focus {
   border-color: var(--cyan);
@@ -401,6 +416,7 @@ nav {
   background-position: right 12px center;
   transition: border-color .2s;
 }
+.tfa-select:hover { border-color: rgba(0,212,255,0.45); }
 .tfa-select:focus { border-color: var(--cyan); }
 
 .btn-generate {
@@ -459,6 +475,12 @@ nav {
   color: var(--success);
   text-shadow: 0 0 20px rgba(0,255,136,0.5);
   animation: code-appear .4s cubic-bezier(0.22,1,0.36,1);
+  cursor: pointer;
+  transition: text-shadow .2s, transform .15s;
+}
+.otp-code:hover {
+  text-shadow: 0 0 30px rgba(0,255,136,0.75);
+  transform: scale(1.03);
 }
 @keyframes code-appear {
   from { opacity: 0; transform: scale(0.85); letter-spacing: 20px; }
@@ -602,7 +624,9 @@ nav {
 
 .email-meta { display: flex; align-items: center; gap: 14px; margin-top: 8px; flex-wrap: wrap; }
 .toggle-wrap { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #6b9b77; }
-.toggle { width: 36px; height: 20px; background: var(--green); border-radius: 10px; position: relative; cursor: pointer; transition: background .2s; }
+.toggle { width: 36px; height: 20px; background: var(--green); border-radius: 10px; position: relative; cursor: pointer; transition: background .2s, box-shadow .2s; }
+.toggle:hover { box-shadow: 0 0 10px rgba(34,197,94,0.4); }
+.toggle.off:hover { box-shadow: 0 0 10px rgba(74,96,128,0.4); }
 .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; background: #fff; border-radius: 50%; transition: transform .2s; }
 .toggle.off { background: #1e2d4a; }
 .toggle.on::after  { transform: translateX(16px); }
@@ -790,6 +814,11 @@ nav {
   padding: 7px 14px;
   white-space: nowrap;
   display: flex; align-items: center; gap: 7px;
+  transition: background .2s, border-color .2s;
+}
+.nav-clock:hover {
+  background: rgba(0,212,255,0.14);
+  border-color: rgba(0,212,255,0.45);
 }
 .nav-clock::before { content: '🕐'; font-size: 14px; }
 
@@ -814,6 +843,16 @@ nav {
   display: flex;
   align-items: center;
   gap: 13px;
+  transition: transform .18s, border-color .18s, box-shadow .18s;
+}
+.date-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0,212,255,0.35);
+  box-shadow: 0 6px 20px rgba(0,212,255,0.1);
+}
+.date-card.lunar:hover {
+  border-color: rgba(34,197,94,0.45);
+  box-shadow: 0 6px 20px rgba(34,197,94,0.12);
 }
 .date-card .dc-icon {
   font-size: 26px;
@@ -877,9 +916,16 @@ nav {
   border-bottom: 1px solid var(--border);
   font-family: 'Share Tech Mono', monospace;
   transition: background .2s;
+  cursor: default;
+}
+.tz-row:hover {
+  background: rgba(0,212,255,0.05);
 }
 .tz-row.now {
   background: rgba(0,212,255,0.07);
+}
+.tz-row.now:hover {
+  background: rgba(0,212,255,0.11);
 }
 .tz-off {
   font-size: 14px;
@@ -909,6 +955,79 @@ nav {
   .world-clock-sidebar { display: none; }
   .date-bar { flex-direction: column; padding: 12px 12px 0; }
   .nav-clock { font-size: 15px; padding: 7px 12px; }
+}
+
+/* ═══════════════════════════════════════════
+   CON RUỒI (crawling fly easter egg)
+═══════════════════════════════════════════ */
+.fly-wrap {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 500;
+  user-select: none;
+}
+.fly {
+  position: absolute;
+  top: 0; left: 0;
+  line-height: 1;
+  cursor: grab;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  transition: filter .15s;
+  filter: drop-shadow(0 2px 5px rgba(0,0,0,.5));
+  touch-action: none;
+  will-change: left, top, transform;
+}
+.fly-svg { display: block; width: 40px; height: 40px; }
+.fly-wing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wing-flap .09s linear infinite;
+}
+@keyframes wing-flap {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.35); }
+}
+.fly:active { cursor: grabbing; }
+.fly.held {
+  filter: drop-shadow(0 2px 5px rgba(0,0,0,.5)) drop-shadow(0 0 12px rgba(0,212,255,0.6));
+  animation: fly-wiggle .12s infinite;
+}
+@keyframes fly-wiggle {
+  0%, 100% { margin-left: 0; margin-top: 0; }
+  25% { margin-left: -2px; margin-top: 1px; }
+  50% { margin-left: 2px; margin-top: -1px; }
+  75% { margin-left: -1px; margin-top: -2px; }
+}
+.fly-bubble {
+  position: absolute;
+  left: 0; top: 0;
+  transform: translate(-50%, -100%);
+  background: var(--surface);
+  border: 1px solid var(--cyan);
+  border-radius: 10px;
+  padding: 8px 13px;
+  font-size: 13px;
+  font-family: 'DM Sans', sans-serif;
+  color: var(--text-bright);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 6px 24px rgba(0,212,255,0.25);
+  transition: opacity .18s ease;
+  z-index: 501;
+}
+.fly-bubble.show {
+  opacity: 1;
+}
+.fly-bubble::after {
+  content: '';
+  position: absolute; left: 50%; bottom: -6px;
+  transform: translateX(-50%);
+  border-width: 6px 6px 0 6px;
+  border-style: solid;
+  border-color: var(--cyan) transparent transparent transparent;
 }
 </style>
 </head>
@@ -1018,7 +1137,7 @@ nav {
 
       <div class="result-box" id="resultBox">
         <div class="code-label"><span class="status-dot"></span>Mã xác thực của bạn</div>
-        <div class="otp-code" id="otpCode">------</div>
+        <div class="otp-code" id="otpCode" onclick="copyOTP()" title="Bấm để sao chép">------</div>
         <div class="timer-wrapper">
           <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
           <div class="timer-text" id="timerText">--s</div>
@@ -1129,6 +1248,103 @@ nav {
 
 <!-- Toast -->
 <div id="toast"></div>
+
+<!-- Con ruồi (easter egg) -->
+<div class="fly-wrap" id="flyWrap">
+  <div class="fly" id="flyEl">
+    <svg class="fly-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <!-- Cánh (vẽ trước, nằm dưới thân) -->
+      <g class="fly-wing">
+        <path d="M43,31 C34,28 18,32 6,46 C2,52 3,58 8,60 C16,62 30,54 40,42 C43,38 44,34 43,31 Z"
+              fill="rgba(225,230,240,0.32)" stroke="rgba(160,170,190,0.55)" stroke-width="0.5"/>
+        <path d="M43,31 L10,50 M43,33 L14,56 M42,36 L20,60"
+              stroke="rgba(150,160,185,0.45)" stroke-width="0.35" fill="none"/>
+      </g>
+      <g class="fly-wing">
+        <path d="M57,31 C66,28 82,32 94,46 C98,52 97,58 92,60 C84,62 70,54 60,42 C57,38 56,34 57,31 Z"
+              fill="rgba(225,230,240,0.32)" stroke="rgba(160,170,190,0.55)" stroke-width="0.5"/>
+        <path d="M57,31 L90,50 M57,33 L86,56 M58,36 L80,60"
+              stroke="rgba(150,160,185,0.45)" stroke-width="0.35" fill="none"/>
+      </g>
+
+      <!-- 6 chân, toả ra 3 hướng: trước / giữa / sau -->
+      <g stroke="#241d16" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="43,27 34,18 22,10 14,6"/>
+        <polyline points="57,27 66,18 78,10 86,6"/>
+        <polyline points="41,36 24,42 10,52 4,58"/>
+        <polyline points="59,36 76,42 90,52 96,58"/>
+        <polyline points="43,45 30,58 18,72 10,82"/>
+        <polyline points="57,45 70,58 82,72 90,82"/>
+      </g>
+
+      <!-- Bụng có sọc ngang -->
+      <path d="M50,40 C60,40 64,48 62,58 C60,68 56,80 50,84 C44,80 40,68 38,58 C36,48 40,40 50,40 Z" fill="#9c9377"/>
+      <path d="M39,48 L61,48" stroke="#4a4330" stroke-width="2.4" opacity="0.55"/>
+      <path d="M38.5,56 L61.5,56" stroke="#4a4330" stroke-width="2.6" opacity="0.55"/>
+      <path d="M40,65 L60,65" stroke="#4a4330" stroke-width="2.2" opacity="0.5"/>
+      <path d="M43,74 L57,74" stroke="#4a4330" stroke-width="1.6" opacity="0.45"/>
+      <path d="M50,40 L50,83" stroke="#2c2718" stroke-width="0.7" opacity="0.4"/>
+      <path d="M50,40 C60,40 64,48 62,58 C60,68 56,80 50,84 C44,80 40,68 38,58 C36,48 40,40 50,40 Z"
+            fill="none" stroke="#3c3626" stroke-width="0.6" opacity="0.4"/>
+
+      <!-- Ngực -->
+      <ellipse cx="50" cy="32" rx="10.5" ry="9.5" fill="#8a8168"/>
+      <path d="M50,24 L50,40" stroke="#b8b092" stroke-width="1.4" opacity="0.5"/>
+      <ellipse cx="50" cy="32" rx="10.5" ry="9.5" fill="none" stroke="#3c3626" stroke-width="0.6" opacity="0.4"/>
+
+      <!-- Đầu + râu -->
+      <path d="M46,13 C40,9 36,7 33,6" stroke="#1f1911" stroke-width="0.9" fill="none" stroke-linecap="round"/>
+      <path d="M54,13 C60,9 64,7 67,6" stroke="#1f1911" stroke-width="0.9" fill="none" stroke-linecap="round"/>
+      <circle cx="33" cy="6" r="1.2" fill="#1f1911"/>
+      <circle cx="67" cy="6" r="1.2" fill="#1f1911"/>
+      <circle cx="50" cy="19" r="7.5" fill="#1f1911"/>
+
+      <!-- Mắt kép to màu đỏ nâu -->
+      <ellipse cx="44.3" cy="19" rx="6" ry="7.2" fill="#9c4a34" transform="rotate(-10 44.3 19)"/>
+      <ellipse cx="55.7" cy="19" rx="6" ry="7.2" fill="#9c4a34" transform="rotate(10 55.7 19)"/>
+      <ellipse cx="44.3" cy="17.5" rx="4.2" ry="4" fill="#b5644a" opacity="0.55" transform="rotate(-10 44.3 17.5)"/>
+      <ellipse cx="55.7" cy="17.5" rx="4.2" ry="4" fill="#b5644a" opacity="0.55" transform="rotate(10 55.7 17.5)"/>
+      <circle cx="41.5" cy="15.5" r="1.1" fill="#fff" opacity="0.6"/>
+      <circle cx="58.5" cy="15.5" r="1.1" fill="#fff" opacity="0.6"/>
+    </svg>
+  </div>
+  <!-- Bong bóng thoại nằm NGOÀI phần tử xoay, để chữ luôn thẳng đứng dù ruồi quay hướng nào -->
+  <div class="fly-bubble" id="flyBubble"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     ⚙️ CẤU HÌNH NỘI DUNG CON RUỒI — CHỈNH Ở ĐÂY
+     Thêm dòng mới, xoá dòng, hoặc sửa chữ trong dấu '' bên dưới.
+     Mỗi khi bạn GIỮ con ruồi, nó sẽ chọn NGẪU NHIÊN 1 câu trong
+     danh sách này để hiển thị. Không cần đụng đến code phía dưới.
+     ═══════════════════════════════════════════════════════ -->
+<script>
+window.FLY_MESSAGES = [
+  'Á á á! Đừng bắt tôi! 😱',
+  'Tôi chỉ đang đi dạo thôi mà!',
+  'Buông tôi ra nàooo! 🪰',
+  'Ngứa quá, ngứa quá!',
+  'Cho tôi xin một miếng bánh 🍰',
+  'Tôi là ruồi bay giỏi nhất vùng!',
+  'Đừng nhìn tôi như vậy...',
+  'Tôi có 6 chân đó nha!',
+  'Ui daaa, nhột quá!',
+  'Bạn thật kiên nhẫn ghê 😂',
+  'Thả tôi ra tôi cho xem trò hay!',
+  'Reeeee~ tôi muốn bay!',
+  'Cứu tôi vớiii 🆘',
+  'Giữ hoài vậy, bạn rảnh ghê 😆',
+  'Tôi mới ăn xong, đừng lắc tôi!',
+  'Bạn có biết ruồi có 5 mắt không? 👀',
+  'Thả... thả... tôi hứa không quấy nữa!',
+  'Chóng mặt quá đi mấttt!',
+  'Tôi muốn về với đàn ruồi của tôi 🥲',
+  'Bụp! Suýt thì bạn bắt trượt rồi đó!'
+
+  // 👉 Thêm câu mới ở đây, ví dụ:
+  // ,'Câu thoại vui của bạn ở đây!'
+];
+</script>
 
 <!-- ═══════════════════════════════════════════
      JAVASCRIPT
@@ -1703,6 +1919,273 @@ function copyHist(addr) {
 document.getElementById('historyModal').addEventListener('click', function(e) { if (e.target === this) closeHistory(); });
 
 updateHistoryBadge();
+
+/* ══════════════════════════════════
+   CON RUỒI — bay 8 hướng, né chuột, bấm giữ bắt được thì đứng yên
+══════════════════════════════════ */
+(function initFly() {
+  const fly = document.getElementById('flyEl');
+  const bubble = document.getElementById('flyBubble');
+  if (!fly || !bubble) return;
+
+  // Nội dung câu thoại được lấy từ khối cấu hình ⚙️ ở phía trên (window.FLY_MESSAGES)
+  // để bạn có thể thêm/bớt/sửa mà không cần đụng vào logic bên dưới.
+  const FUNNY_MESSAGES = (Array.isArray(window.FLY_MESSAGES) && window.FLY_MESSAGES.length)
+    ? window.FLY_MESSAGES
+    : ['Bíp bíp, tôi là ruồi! 🪰'];
+
+  // 8 hướng: Bắc, Đông Bắc, Đông, Đông Nam, Nam, Tây Nam, Tây, Tây Bắc
+  const DIRS = [
+    [0, -1], [0.7071, -0.7071], [1, 0], [0.7071, 0.7071],
+    [0, 1], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071]
+  ];
+
+  // Dùng document.documentElement.clientWidth/Height thay vì window.innerWidth/Height:
+  // clientWidth/Height KHÔNG tính phần thanh cuộn dọc, tránh việc ruồi lọt vào dải
+  // ~15-17px bị thanh cuộn trình duyệt che mất (nguyên nhân khiến ruồi như "biến mất").
+  function viewportW() { return document.documentElement.clientWidth; }
+  function viewportH() { return document.documentElement.clientHeight; }
+
+  let x = viewportW() * (0.3 + Math.random() * 0.4);
+  let y = viewportH() * (0.3 + Math.random() * 0.4);
+  let dirIndex = Math.floor(Math.random() * 8);
+  let stepsUntilTurn = 40 + Math.random() * 60;
+
+  const NORMAL_SPEED = 1.5;
+  const FLEE_SPEED = 4.4;      // tốc độ né chuột (nhanh hơn hẳn tốc độ bay thường)
+  const ESCAPE_SPEED = 3.2;    // tốc độ khi "bỏ trốn" ra khỏi màn hình
+  const MARGIN = 30;
+  const DODGE_RADIUS = 110;    // bán kính phát hiện chuột lại gần để né
+  const BUBBLE_GAP = 30;       // khoảng cách từ tâm ruồi lên đáy bong bóng thoại
+  const OFFSCREEN_BUFFER = 70; // phải đi xa hơn rìa màn hình bao nhiêu px mới coi là "đã biến mất"
+
+  let held = false;
+  let fleeing = false;
+  let escaping = false;   // đang bay thẳng ra khỏi màn hình
+  let goneAway = false;   // đã ra khỏi màn hình, đang "ẩn" chờ quay lại
+  let mouseX = -9999, mouseY = -9999;
+  let hasMouseMoved = false;
+
+  let moveTimer = null;
+  let autoMsgTimer = null;
+  let autoMsgHideTimer = null;
+  let escapeTimer = null;
+  let returnTimer = null;
+
+  function place() {
+    fly.style.left = x + 'px';
+    fly.style.top = y + 'px';
+    // Bong bóng thoại không phải con của .fly (không bị xoay theo),
+    // nên phải tự cập nhật vị trí để nó luôn bám phía trên đầu ruồi.
+    bubble.style.left = x + 'px';
+    bubble.style.top = (y - BUBBLE_GAP) + 'px';
+  }
+
+  // Ảnh SVG mặc định "nhìn" lên trên (hướng Bắc), nên góc xoay được tính
+  // tương đối so với hướng đó để đầu ruồi luôn chỉ đúng chiều đang bay.
+  function angleForDir(idx) {
+    const [dx, dy] = DIRS[idx];
+    return Math.atan2(dx, -dy) * 180 / Math.PI;
+  }
+
+  function applyRotation() {
+    fly.style.transform = `translate(-50%, -50%) rotate(${angleForDir(dirIndex)}deg)`;
+  }
+
+  // Tìm 1 trong 8 hướng có chiều "đi ra xa" điểm (fromX, fromY) nhất — dùng để né chuột
+  function nearestDirAwayFrom(fromX, fromY) {
+    let vx = x - fromX, vy = y - fromY;
+    const len = Math.hypot(vx, vy) || 1;
+    vx /= len; vy /= len;
+    let best = 0, bestDot = -Infinity;
+    for (let i = 0; i < DIRS.length; i++) {
+      const [dx, dy] = DIRS[i];
+      const dot = dx * vx + dy * vy;
+      if (dot > bestDot) { bestDot = dot; best = i; }
+    }
+    return best;
+  }
+
+  function step() {
+    if (held) return;
+    if (goneAway) return; // đang ẩn ngoài màn hình, chờ hẹn giờ quay lại
+
+    // ── Giai đoạn "bỏ trốn": bay thẳng, KHÔNG bị chặn bởi biên màn hình ──
+    if (escaping) {
+      const [dx, dy] = DIRS[dirIndex];
+      x += dx * ESCAPE_SPEED;
+      y += dy * ESCAPE_SPEED;
+      place();
+      const w = viewportW(), h = viewportH();
+      const fullyGone = x < -OFFSCREEN_BUFFER || x > w + OFFSCREEN_BUFFER ||
+                         y < -OFFSCREEN_BUFFER || y > h + OFFSCREEN_BUFFER;
+      if (fullyGone) {
+        escaping = false;
+        goneAway = true;
+        hideBubble();
+        const hideDuration = 3000 + Math.random() * 2000; // 3–5 giây
+        clearTimeout(returnTimer);
+        returnTimer = setTimeout(comeBackFromEscape, hideDuration);
+      }
+      return;
+    }
+
+    // ── Né chuột khi lại gần ──
+    if (hasMouseMoved) {
+      const dist = Math.hypot(x - mouseX, y - mouseY);
+      fleeing = dist < DODGE_RADIUS;
+      if (fleeing) {
+        dirIndex = nearestDirAwayFrom(mouseX, mouseY);
+        applyRotation();
+      }
+    }
+
+    if (!fleeing) {
+      stepsUntilTurn--;
+      if (stepsUntilTurn <= 0) {
+        dirIndex = Math.floor(Math.random() * 8);
+        stepsUntilTurn = 40 + Math.random() * 80;
+        applyRotation();
+      }
+    }
+
+    const speed = fleeing ? FLEE_SPEED : NORMAL_SPEED;
+    const [dx, dy] = DIRS[dirIndex];
+    let nx = x + dx * speed;
+    let ny = y + dy * speed;
+
+    const maxX = viewportW() - MARGIN;
+    const maxY = viewportH() - MARGIN;
+
+    // Phản xạ đúng trục va chạm: chỉ lật trục X khi chạm cạnh trái/phải,
+    // chỉ lật trục Y khi chạm cạnh trên/dưới. Khi chạm đúng góc (cả 2 trục),
+    // lật cả 2 — không dùng "đảo ngược 2 lần" vì sẽ triệt tiêu lẫn nhau và
+    // khiến ruồi bị dính cứng ở góc màn hình.
+    const hitX = nx < MARGIN || nx > maxX;
+    const hitY = ny < MARGIN || ny > maxY;
+    if (hitX || hitY) {
+      let newIndex = dirIndex;
+      if (hitX) newIndex = (8 - newIndex) % 8;       // lật trục ngang
+      if (hitY) newIndex = (12 - newIndex) % 8;      // lật trục dọc
+      dirIndex = newIndex;
+      applyRotation();
+      const [ddx, ddy] = DIRS[dirIndex];
+      nx = x + ddx * speed;
+      ny = y + ddy * speed;
+    }
+    nx = Math.max(MARGIN, Math.min(maxX, nx));
+    ny = Math.max(MARGIN, Math.min(maxY, ny));
+
+    x = nx; y = ny;
+    place();
+  }
+
+  function randomMsg() {
+    return FUNNY_MESSAGES[Math.floor(Math.random() * FUNNY_MESSAGES.length)];
+  }
+  function showBubble(text) {
+    bubble.textContent = text;
+    bubble.classList.add('show');
+  }
+  function hideBubble() {
+    bubble.classList.remove('show');
+  }
+
+  // Cứ khoảng 10 giây, nếu chưa bị bắt, tự động "buôn chuyện" 1 câu trong 2 giây
+  function scheduleAutoMsg() {
+    clearTimeout(autoMsgTimer);
+    autoMsgTimer = setTimeout(() => {
+      if (!held && !escaping && !goneAway) {
+        showBubble(randomMsg());
+        clearTimeout(autoMsgHideTimer);
+        autoMsgHideTimer = setTimeout(() => { if (!held) hideBubble(); }, 2000);
+      }
+      scheduleAutoMsg();
+    }, 10000);
+  }
+
+  // ── Cơ chế "bỏ trốn": thỉnh thoảng ruồi bay thẳng ra khỏi màn hình và
+  //    biến mất thật sự trong 3–5 giây, rồi quay lại từ một cạnh khác ──
+  function startEscape() {
+    escaping = true;
+    fleeing = false;
+    dirIndex = Math.floor(Math.random() * 8); // chọn ngẫu nhiên 1 trong 8 hướng để chạy trốn
+    applyRotation();
+    showBubble(randomMsg());
+    clearTimeout(autoMsgHideTimer);
+    autoMsgHideTimer = setTimeout(hideBubble, 1200); // ẩn câu thoại sớm hơn lúc nó rời hẳn màn hình
+  }
+
+  function comeBackFromEscape() {
+    goneAway = false;
+    const w = viewportW(), h = viewportH();
+    // Xuất hiện trở lại từ 1 trong 4 cạnh màn hình, bay hướng vào trong
+    const edge = Math.floor(Math.random() * 4);
+    if (edge === 0)      { x = MARGIN + Math.random() * (w - 2 * MARGIN); y = MARGIN;     dirIndex = 4; } // từ trên, bay xuống
+    else if (edge === 1) { x = w - MARGIN; y = MARGIN + Math.random() * (h - 2 * MARGIN); dirIndex = 6; } // từ phải, bay sang trái
+    else if (edge === 2) { x = MARGIN + Math.random() * (w - 2 * MARGIN); y = h - MARGIN; dirIndex = 0; } // từ dưới, bay lên
+    else                 { x = MARGIN; y = MARGIN + Math.random() * (h - 2 * MARGIN);     dirIndex = 2; } // từ trái, bay sang phải
+    stepsUntilTurn = 40 + Math.random() * 60;
+    place();
+    applyRotation();
+  }
+
+  // Cứ mỗi 18–32 giây, nếu ruồi đang tự do bay (không bị bắt/không đang trốn), có 1 lần bỏ trốn
+  function scheduleEscape() {
+    clearTimeout(escapeTimer);
+    const delay = 18000 + Math.random() * 14000;
+    escapeTimer = setTimeout(() => {
+      if (!held && !escaping && !goneAway) startEscape();
+      scheduleEscape();
+    }, delay);
+  }
+
+  function startHold(e) {
+    if (escaping || goneAway) return; // đang trốn/đã biến mất thì không thể bắt được
+    e.preventDefault();
+    held = true;
+    fleeing = false;
+    fly.classList.add('held');
+    clearTimeout(autoMsgHideTimer);
+    showBubble(randomMsg()); // bắt được thì đứng yên, hiện đúng 1 câu duy nhất
+  }
+
+  function endHold() {
+    if (!held) return;
+    held = false;
+    fly.classList.remove('held');
+    hideBubble();
+    // chọn hướng bay mới ngẫu nhiên để không lao thẳng vào chuột
+    dirIndex = Math.floor(Math.random() * 8);
+    stepsUntilTurn = 40 + Math.random() * 60;
+    applyRotation();
+  }
+
+  fly.addEventListener('mousedown', startHold);
+  fly.addEventListener('touchstart', startHold, { passive: false });
+  window.addEventListener('mouseup', endHold);
+  window.addEventListener('touchend', endHold);
+  window.addEventListener('touchcancel', endHold);
+
+  window.addEventListener('mousemove', e => {
+    mouseX = e.clientX; mouseY = e.clientY; hasMouseMoved = true;
+  });
+
+  window.addEventListener('resize', () => {
+    // Không ép toạ độ về trong màn hình khi đang bay trốn / đã biến mất,
+    // để không phá vỡ hiệu ứng "ra khỏi trang web".
+    if (escaping || goneAway) return;
+    x = Math.max(MARGIN, Math.min(x, viewportW() - MARGIN));
+    y = Math.max(MARGIN, Math.min(y, viewportH() - MARGIN));
+    place();
+  });
+
+  place();
+  applyRotation();
+  moveTimer = setInterval(step, 28);
+  scheduleAutoMsg();
+  scheduleEscape();
+})();
 </script>
 </body>
 </html>
