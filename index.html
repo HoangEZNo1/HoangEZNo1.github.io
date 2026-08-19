@@ -958,7 +958,7 @@ nav {
 }
 
 /* ═══════════════════════════════════════════
-   CON RUỒI (crawling fly easter egg)
+   CON RUỒI & CON MUỖI (easter egg sinh vật bò/bay)
 ═══════════════════════════════════════════ */
 .fly-wrap {
   position: fixed;
@@ -967,7 +967,7 @@ nav {
   z-index: 500;
   user-select: none;
 }
-.fly {
+.fly, .mosquito {
   position: absolute;
   top: 0; left: 0;
   line-height: 1;
@@ -980,7 +980,8 @@ nav {
   will-change: left, top, transform;
 }
 .fly-svg { display: block; width: 40px; height: 40px; }
-.fly-wing {
+.mosquito-svg { display: block; width: 30px; height: 30px; }
+.fly-wing, .mosquito-wing {
   transform-box: fill-box;
   transform-origin: center;
   animation: wing-flap .09s linear infinite;
@@ -989,10 +990,13 @@ nav {
   0%, 100% { transform: scaleY(1); }
   50% { transform: scaleY(0.35); }
 }
-.fly:active { cursor: grabbing; }
-.fly.held {
+.fly:active, .mosquito:active { cursor: grabbing; }
+.fly.held, .mosquito.held {
   filter: drop-shadow(0 2px 5px rgba(0,0,0,.5)) drop-shadow(0 0 12px rgba(0,212,255,0.6));
   animation: fly-wiggle .12s infinite;
+}
+.mosquito.held {
+  filter: drop-shadow(0 2px 5px rgba(0,0,0,.5)) drop-shadow(0 0 12px rgba(255,80,80,0.6));
 }
 @keyframes fly-wiggle {
   0%, 100% { margin-left: 0; margin-top: 0; }
@@ -1000,7 +1004,7 @@ nav {
   50% { margin-left: 2px; margin-top: -1px; }
   75% { margin-left: -1px; margin-top: -2px; }
 }
-.fly-bubble {
+.fly-bubble, .mosquito-bubble {
   position: absolute;
   left: 0; top: 0;
   transform: translate(-50%, -100%);
@@ -1018,16 +1022,23 @@ nav {
   transition: opacity .18s ease;
   z-index: 501;
 }
-.fly-bubble.show {
+.mosquito-bubble {
+  border-color: #ff5c5c;
+  box-shadow: 0 6px 24px rgba(255,92,92,0.22);
+}
+.fly-bubble.show, .mosquito-bubble.show {
   opacity: 1;
 }
-.fly-bubble::after {
+.fly-bubble::after, .mosquito-bubble::after {
   content: '';
   position: absolute; left: 50%; bottom: -6px;
   transform: translateX(-50%);
   border-width: 6px 6px 0 6px;
   border-style: solid;
   border-color: var(--cyan) transparent transparent transparent;
+}
+.mosquito-bubble::after {
+  border-color: #ff5c5c transparent transparent transparent;
 }
 </style>
 </head>
@@ -1310,6 +1321,52 @@ nav {
   </div>
   <!-- Bong bóng thoại nằm NGOÀI phần tử xoay, để chữ luôn thẳng đứng dù ruồi quay hướng nào -->
   <div class="fly-bubble" id="flyBubble"></div>
+
+  <!-- Con muỗi -->
+  <div class="mosquito" id="mosquitoEl">
+    <svg class="mosquito-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <!-- Cánh (nhỏ, hẹp hơn cánh ruồi) -->
+      <g class="mosquito-wing">
+        <path d="M46,24 C38,22 22,26 14,38 C11,42 12,46 16,47 C24,48 36,42 44,32 C46,29 47,26 46,24 Z"
+              fill="rgba(210,215,225,0.28)" stroke="rgba(150,160,180,0.5)" stroke-width="0.4"/>
+        <path d="M46,24 L18,40" stroke="rgba(150,160,180,0.4)" stroke-width="0.3" fill="none"/>
+      </g>
+      <g class="mosquito-wing">
+        <path d="M54,24 C62,22 78,26 86,38 C89,42 88,46 84,47 C76,48 64,42 56,32 C54,29 53,26 54,24 Z"
+              fill="rgba(210,215,225,0.28)" stroke="rgba(150,160,180,0.5)" stroke-width="0.4"/>
+        <path d="M54,24 L82,40" stroke="rgba(150,160,180,0.4)" stroke-width="0.3" fill="none"/>
+      </g>
+
+      <!-- 6 chân dài, mảnh, nhiều khớp — đặc trưng của muỗi -->
+      <g stroke="#2a2015" stroke-width="0.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="46,22 36,14 20,9 8,2"/>
+        <polyline points="54,22 64,14 80,9 92,2"/>
+        <polyline points="45,28 26,32 12,44 3,54"/>
+        <polyline points="55,28 74,32 88,44 97,54"/>
+        <polyline points="46,34 30,50 16,68 6,86"/>
+        <polyline points="54,34 70,50 84,68 94,86"/>
+      </g>
+
+      <!-- Bụng dài, thon, có sọc mờ -->
+      <path d="M50,32 C55,32 57,40 56,50 C55,62 53,72 50,78 C47,72 45,62 44,50 C43,40 45,32 50,32 Z" fill="#786f57"/>
+      <path d="M45,42 L55,42" stroke="#3a3426" stroke-width="1.6" opacity="0.5"/>
+      <path d="M44.5,52 L55.5,52" stroke="#3a3426" stroke-width="1.6" opacity="0.5"/>
+      <path d="M46,63 L54,63" stroke="#3a3426" stroke-width="1.3" opacity="0.45"/>
+
+      <!-- Ngực -->
+      <ellipse cx="50" cy="26" rx="5.5" ry="7" fill="#5b5342"/>
+
+      <!-- Vòi hút dài đặc trưng -->
+      <path d="M50,2 L50,15" stroke="#241c12" stroke-width="0.9" stroke-linecap="round"/>
+      <!-- Đầu + râu ngắn -->
+      <path d="M47,14 L43,10.5" stroke="#241c12" stroke-width="0.6" fill="none" stroke-linecap="round"/>
+      <path d="M53,14 L57,10.5" stroke="#241c12" stroke-width="0.6" fill="none" stroke-linecap="round"/>
+      <circle cx="50" cy="17.5" r="4.2" fill="#241c12"/>
+      <circle cx="46.8" cy="16.5" r="1.6" fill="#120e08"/>
+      <circle cx="53.2" cy="16.5" r="1.6" fill="#120e08"/>
+    </svg>
+  </div>
+  <div class="mosquito-bubble" id="mosquitoBubble"></div>
 </div>
 
 <!-- ═══════════════════════════════════════════════════════
@@ -1320,29 +1377,119 @@ nav {
      ═══════════════════════════════════════════════════════ -->
 <script>
 window.FLY_MESSAGES = [
-  'Á á á! Đừng bắt tôi! 😱',
-  'Tôi chỉ đang đi dạo thôi mà!',
-  'Buông tôi ra nàooo! 🪰',
-  'Ngứa quá, ngứa quá!',
-  'Cho tôi xin một miếng bánh 🍰',
-  'Tôi là ruồi bay giỏi nhất vùng!',
-  'Đừng nhìn tôi như vậy...',
-  'Tôi có 6 chân đó nha!',
-  'Ui daaa, nhột quá!',
-  'Bạn thật kiên nhẫn ghê 😂',
-  'Thả tôi ra tôi cho xem trò hay!',
-  'Reeeee~ tôi muốn bay!',
-  'Cứu tôi vớiii 🆘',
-  'Giữ hoài vậy, bạn rảnh ghê 😆',
-  'Tôi mới ăn xong, đừng lắc tôi!',
-  'Bạn có biết ruồi có 5 mắt không? 👀',
-  'Thả... thả... tôi hứa không quấy nữa!',
-  'Chóng mặt quá đi mấttt!',
-  'Tôi muốn về với đàn ruồi của tôi 🥲',
-  'Bụp! Suýt thì bạn bắt trượt rồi đó!'
+  // ── Về loài ruồi ──
+  'Bạn có biết ruồi có thể nếm bằng chân của mình? 🦵',
+  'Bạn có biết một con ruồi vỗ cánh khoảng 200 lần mỗi giây?',
+  'Bạn có biết ruồi nhìn thế giới qua hàng nghìn mắt nhỏ li ti?',
+  'Bạn có biết ruồi đậu ngược trên trần nhà nhờ móng dính đặc biệt?',
+  'Bạn có biết vòng đời của một con ruồi chỉ khoảng 28 ngày?',
+  'Bạn có biết ruồi gần như không bay được khi trời dưới 7°C?',
+  'Bạn có biết một con ruồi cái có thể đẻ tới 500 trứng?',
+  'Bạn có biết ruồi phản ứng nhanh hơn con người tới 7 lần?',
+  'Bạn có biết mắt ruồi có tới 4.000 thấu kính nhỏ riêng biệt?',
+  'Bạn có biết ruồi không nhai mà "hút" thức ăn bằng vòi?',
+  'Bạn có biết loài ruồi đã xuất hiện hơn 250 triệu năm trước?',
+  'Bạn có biết ruồi đi được trên kính nhờ lông chân siêu nhỏ?',
+  'Bạn có biết tốc độ bay của ruồi có thể đạt 8km/h?',
+  'Bạn có biết ruồi nhà chỉ sống khoảng 15–30 ngày?',
+  'Bạn có biết ruồi có thể "nhìn" gần 360 độ xung quanh?',
 
-  // 👉 Thêm câu mới ở đây, ví dụ:
-  // ,'Câu thoại vui của bạn ở đây!'
+  // ── Động vật khác ──
+  'Bạn có biết bạch tuộc có tới 3 trái tim?',
+  'Bạn có biết trái tim cá voi xanh to bằng một ô tô nhỏ?',
+  'Bạn có biết chuồn chuồn có thể bay lùi được?',
+  'Bạn có biết sư tử biển có thể ngủ chỉ nửa não thôi?',
+  'Bạn có biết hươu cao cổ chỉ ngủ khoảng 2 tiếng mỗi ngày?',
+  'Bạn có biết cá heo đặt tên riêng cho nhau bằng tiếng huýt?',
+  'Bạn có biết gấu trúc dành tới 14 tiếng mỗi ngày để ăn tre?',
+  'Bạn có biết chim cánh cụt hoàng đế lặn sâu hơn 500m?',
+  'Bạn có biết ốc sên có thể ngủ suốt tới 3 năm liền?',
+  'Bạn có biết cá mập xuất hiện trên Trái Đất trước cả khủng long?',
+  'Bạn có biết tim của tôm càng nằm ở phần đầu của nó?',
+  'Bạn có biết voi là loài thú duy nhất không thể nhảy lên?',
+  'Bạn có biết mèo có thể tạo ra hơn 100 âm thanh khác nhau?',
+  'Bạn có biết chó ngửi được mùi trước con người tới 40 phút?',
+  'Bạn có biết cá hồi luôn quay lại đúng nơi mình sinh ra?',
+  'Bạn có biết rùa biển có thể sống thọ hơn 100 năm?',
+  'Bạn có biết lạc đà uống được 100 lít nước chỉ trong 10 phút?',
+  'Bạn có biết cá ngựa là loài mà con đực mới là bên mang thai?',
+  'Bạn có biết kiến có thể mang vật nặng gấp 50 lần cơ thể?',
+  'Bạn có biết con lười di chuyển chậm đến mức rêu mọc trên lông?',
+
+  // ── Cơ thể người & khoa học ──
+  'Bạn có biết tim người đập khoảng 100.000 lần mỗi ngày?',
+  'Bạn có biết xương đùi của bạn còn chắc hơn cả bê tông?',
+  'Bạn có biết não bộ dùng tới 20% năng lượng cả cơ thể?',
+  'Bạn có biết bạn không thể tự cù chính mình được?',
+  'Bạn có biết mỗi ngày da bạn rụng khoảng 500 triệu tế bào?',
+  'Bạn có biết tóc mọc nhanh hơn vào ban đêm khi bạn ngủ?',
+  'Bạn có biết mắt người phân biệt được hơn 10 triệu màu?',
+  'Bạn có biết dạ dày tự tạo lớp niêm mạc mới mỗi 2 tuần?',
+  'Bạn có biết vân tay của mỗi người là duy nhất, không ai giống ai?',
+  'Bạn có biết ngáp có thể "lây" vì liên quan đến sự đồng cảm?',
+  'Bạn có biết móng tay mọc nhanh hơn móng chân?',
+  'Bạn có biết một cú hắt hơi có thể bắn ra với tốc độ 160km/h?',
+  'Bạn có biết cơ thể người trưởng thành có khoảng 37 nghìn tỷ tế bào?',
+  'Bạn có biết xương chiếm khoảng 15% trọng lượng cơ thể bạn?',
+  'Bạn có biết chớp mắt trung bình chỉ mất 0,3 giây?',
+
+  // ── Vũ trụ, địa lý & thiên nhiên ──
+  'Bạn có biết một ngày trên Sao Kim dài hơn cả một năm của nó?',
+  'Bạn có biết Mặt Trăng đang rời xa Trái Đất 3,8cm mỗi năm?',
+  'Bạn có biết Sao Thổ có thể nổi trên nước nếu có bể đủ lớn?',
+  'Bạn có biết ánh sáng Mặt Trời mất 8 phút để tới Trái Đất?',
+  'Bạn có biết vũ trụ có nhiều ngôi sao hơn cát trên mọi bãi biển?',
+  'Bạn có biết sét đánh trúng Trái Đất khoảng 8 triệu lần mỗi ngày?',
+  'Bạn có biết Nam Cực là sa mạc lớn nhất thế giới?',
+  'Bạn có biết đỉnh Everest vẫn cao thêm vài milimét mỗi năm?',
+  'Bạn có biết nước chiếm khoảng 71% bề mặt Trái Đất?',
+  'Bạn có biết một đám mây trung bình nặng khoảng 500 tấn?',
+  'Bạn có biết kim cương hình thành từ carbon dưới áp suất cực lớn?',
+  'Bạn có biết sa mạc Sahara từng là rừng xanh cách đây 10.000 năm?',
+  'Bạn có biết Việt Nam có đường bờ biển dài hơn 3.260km?',
+  'Bạn có biết núi lửa vẫn đang hoạt động dưới đáy đại dương?',
+  'Bạn có biết mật ong gần như không bao giờ hỏng nếu bảo quản tốt?',
+
+  // ── Ẩm thực & đời sống ──
+  'Bạn có biết chuối thực ra là một loại quả mọng?',
+  'Bạn có biết cà rốt ban đầu có màu tím, không phải cam?',
+  'Bạn có biết socola từng được người Aztec dùng như tiền tệ?',
+  'Bạn có biết một quả dứa phải mất 2 năm mới chín hoàn toàn?',
+  'Bạn có biết trà là thức uống được tiêu thụ nhiều thứ 2 thế giới?',
+  'Bạn có biết táo nổi trên nước vì 25% thể tích là không khí?',
+  'Bạn có biết bỏng ngô đã được con người ăn từ hơn 4.000 năm trước?',
+  'Bạn có biết phô mai là loại thực phẩm bị đánh cắp nhiều nhất thế giới?',
+  'Bạn có biết mật ong là thực phẩm gần như không bao giờ hết hạn?',
+  'Bạn có biết dâu tây không phải là một loại quả mọng thật sự?',
+
+  // ── Công nghệ ──
+  'Bạn có biết Internet ra đời từ năm 1969?',
+  'Bạn có biết chiếc email đầu tiên được gửi vào năm 1971?',
+  'Bạn có biết "123456" vẫn là một trong những mật khẩu phổ biến nhất?',
+  'Bạn có biết chiếc máy tính đầu tiên nặng tới hơn 27 tấn?',
+  'Bạn có biết Google xử lý hơn 8,5 tỷ lượt tìm kiếm mỗi ngày?',
+  'Bạn có biết webcam đầu tiên ra đời chỉ để theo dõi một ấm cà phê?',
+  'Bạn có biết mã QR được phát minh để theo dõi phụ tùng ô tô?',
+  'Bạn có biết chuột máy tính đầu tiên được làm bằng gỗ?',
+  'Bạn có biết "Wifi" không phải viết tắt của từ gì cả, chỉ là một cái tên?',
+  'Bạn có biết trò chơi điện tử đầu tiên ra đời từ năm 1958?',
+  'Bạn có biết biểu tượng cảm xúc :) đầu tiên xuất hiện năm 1982?',
+  'Bạn có biết một byte gồm 8 bit ghép lại?',
+  'Bạn có biết ổ cứng đầu tiên chỉ lưu được 5MB nhưng nặng hơn 1 tấn?',
+  'Bạn có biết Bluetooth được đặt theo tên một vị vua Đan Mạch cổ?',
+  'Bạn có biết mã hoá 2FA giúp bảo vệ tài khoản dù mất mật khẩu?',
+
+  // ── Vui & tự trào (chính con ruồi kể) ──
+  'Bạn có biết tôi đã bay vòng quanh trang này bao nhiêu lần chưa? 😂',
+  'Bạn có biết giữ tôi lâu vậy tay bạn có mỏi không? 🪰',
+  'Bạn có biết tôi cũng đang "làm việc" hết công suất để né bạn đó! 😆',
+  'Bạn có biết tôi là con ruồi nhanh nhất vùng này chưa? 💨',
+  'Bạn có biết đây là lần thứ mấy bạn thử bắt tôi rồi không? 😏',
+  'Bạn có biết tôi vừa mới trốn ra ngoài màn hình 1 chuyến về? ✈️',
+  'Bạn có biết tôi có 6 chân nên né bạn dễ lắm nha? 🦵',
+  'Bạn có biết bạn kiên nhẫn hơn 90% người từng thử bắt tôi? 😂',
+  'Bạn có biết một byte gồm 8 bit, còn tôi gồm 100% phiền toái? 😜',
+  'Bạn có biết trung bình một người gõ khoảng 40 từ mỗi phút?'
 ];
 </script>
 
@@ -1921,270 +2068,317 @@ document.getElementById('historyModal').addEventListener('click', function(e) { 
 updateHistoryBadge();
 
 /* ══════════════════════════════════
-   CON RUỒI — bay 8 hướng, né chuột, bấm giữ bắt được thì đứng yên
+   SINH VẬT BAY (RUỒI & MUỖI) — bay 8 hướng, né chuột, né NHAU,
+   thỉnh thoảng "chào" nhau khi bay gần, bấm giữ bắt được, bỏ trốn
 ══════════════════════════════════ */
-(function initFly() {
-  const fly = document.getElementById('flyEl');
-  const bubble = document.getElementById('flyBubble');
-  if (!fly || !bubble) return;
-
-  // Nội dung câu thoại được lấy từ khối cấu hình ⚙️ ở phía trên (window.FLY_MESSAGES)
-  // để bạn có thể thêm/bớt/sửa mà không cần đụng vào logic bên dưới.
-  const FUNNY_MESSAGES = (Array.isArray(window.FLY_MESSAGES) && window.FLY_MESSAGES.length)
-    ? window.FLY_MESSAGES
-    : ['Bíp bíp, tôi là ruồi! 🪰'];
-
+(function initCreatures() {
   // 8 hướng: Bắc, Đông Bắc, Đông, Đông Nam, Nam, Tây Nam, Tây, Tây Bắc
   const DIRS = [
     [0, -1], [0.7071, -0.7071], [1, 0], [0.7071, 0.7071],
     [0, 1], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071]
   ];
 
-  // Dùng document.documentElement.clientWidth/Height thay vì window.innerWidth/Height:
-  // clientWidth/Height KHÔNG tính phần thanh cuộn dọc, tránh việc ruồi lọt vào dải
-  // ~15-17px bị thanh cuộn trình duyệt che mất (nguyên nhân khiến ruồi như "biến mất").
+  // clientWidth/Height KHÔNG tính thanh cuộn dọc, tránh sinh vật lọt vào
+  // dải bị thanh cuộn trình duyệt che (nguyên nhân gây "biến mất" ngoài ý muốn)
   function viewportW() { return document.documentElement.clientWidth; }
   function viewportH() { return document.documentElement.clientHeight; }
 
-  let x = viewportW() * (0.3 + Math.random() * 0.4);
-  let y = viewportH() * (0.3 + Math.random() * 0.4);
-  let dirIndex = Math.floor(Math.random() * 8);
-  let stepsUntilTurn = 40 + Math.random() * 60;
+  // Câu chào ngắn khi 2 sinh vật bay ngang qua gần nhau
+  const GREETINGS = [
+    'Chào bạn nhé! 👋', 'Ê, đi đâu đó? 😄', 'Lại gặp nhau rồi!',
+    'Tránh đường chút coi! 🙈', 'Bay cùng không? 🪽', 'Suýt đụng nhau kìa!',
+    'Nay đông vui ghê ha! 😆', 'Nhường đường cái nào!'
+  ];
 
-  const NORMAL_SPEED = 1.5;
-  const FLEE_SPEED = 4.4;      // tốc độ né chuột (nhanh hơn hẳn tốc độ bay thường)
-  const ESCAPE_SPEED = 3.2;    // tốc độ khi "bỏ trốn" ra khỏi màn hình
-  const MARGIN = 30;
-  const DODGE_RADIUS = 110;    // bán kính phát hiện chuột lại gần để né
-  const BUBBLE_GAP = 30;       // khoảng cách từ tâm ruồi lên đáy bong bóng thoại
-  const OFFSCREEN_BUFFER = 70; // phải đi xa hơn rìa màn hình bao nhiêu px mới coi là "đã biến mất"
+  const creatures = []; // đăng ký để các sinh vật "nhận biết" vị trí của nhau
 
-  let held = false;
-  let fleeing = false;
-  let escaping = false;   // đang bay thẳng ra khỏi màn hình
-  let goneAway = false;   // đã ra khỏi màn hình, đang "ẩn" chờ quay lại
-  let mouseX = -9999, mouseY = -9999;
-  let hasMouseMoved = false;
+  // Tạo 1 sinh vật (ruồi hoặc muỗi) theo cấu hình cfg — dùng chung 1 bộ logic
+  function createCreature(cfg) {
+    const el = document.getElementById(cfg.elId);
+    const bubble = document.getElementById(cfg.bubbleId);
+    if (!el || !bubble) return null;
 
-  let moveTimer = null;
-  let autoMsgTimer = null;
-  let autoMsgHideTimer = null;
-  let escapeTimer = null;
-  let returnTimer = null;
+    const MESSAGES = (Array.isArray(cfg.messages) && cfg.messages.length)
+      ? cfg.messages : ['...'];
 
-  function place() {
-    fly.style.left = x + 'px';
-    fly.style.top = y + 'px';
-    // Bong bóng thoại không phải con của .fly (không bị xoay theo),
-    // nên phải tự cập nhật vị trí để nó luôn bám phía trên đầu ruồi.
-    bubble.style.left = x + 'px';
-    bubble.style.top = (y - BUBBLE_GAP) + 'px';
-  }
+    let x = viewportW() * (0.2 + Math.random() * 0.6);
+    let y = viewportH() * (0.2 + Math.random() * 0.6);
+    let dirIndex = Math.floor(Math.random() * 8);
+    let stepsUntilTurn = cfg.turnMin + Math.random() * (cfg.turnMax - cfg.turnMin);
 
-  // Ảnh SVG mặc định "nhìn" lên trên (hướng Bắc), nên góc xoay được tính
-  // tương đối so với hướng đó để đầu ruồi luôn chỉ đúng chiều đang bay.
-  function angleForDir(idx) {
-    const [dx, dy] = DIRS[idx];
-    return Math.atan2(dx, -dy) * 180 / Math.PI;
-  }
+    const NORMAL_SPEED = cfg.normalSpeed;
+    const FLEE_SPEED = cfg.fleeSpeed;
+    const ESCAPE_SPEED = cfg.escapeSpeed;
+    const MARGIN = cfg.margin;
+    const DODGE_RADIUS = cfg.dodgeRadius;   // bán kính né khi chuột lại gần
+    const AVOID_RADIUS = cfg.avoidRadius;   // bán kính né khi sinh vật kia lại gần
+    const GREET_RADIUS = cfg.greetRadius;   // bán kính có thể "chào" nhau
+    const BUBBLE_GAP = cfg.bubbleGap;
+    const OFFSCREEN_BUFFER = 70;
 
-  function applyRotation() {
-    fly.style.transform = `translate(-50%, -50%) rotate(${angleForDir(dirIndex)}deg)`;
-  }
+    let held = false, fleeing = false, avoiding = false;
+    let escaping = false, goneAway = false;
+    let mouseX = -9999, mouseY = -9999, hasMouseMoved = false;
+    let lastGreetAt = 0;
 
-  // Tìm 1 trong 8 hướng có chiều "đi ra xa" điểm (fromX, fromY) nhất — dùng để né chuột
-  function nearestDirAwayFrom(fromX, fromY) {
-    let vx = x - fromX, vy = y - fromY;
-    const len = Math.hypot(vx, vy) || 1;
-    vx /= len; vy /= len;
-    let best = 0, bestDot = -Infinity;
-    for (let i = 0; i < DIRS.length; i++) {
-      const [dx, dy] = DIRS[i];
-      const dot = dx * vx + dy * vy;
-      if (dot > bestDot) { bestDot = dot; best = i; }
+    let autoMsgTimer = null, autoMsgHideTimer = null;
+    let escapeTimer = null, returnTimer = null;
+
+    function place() {
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      // Bong bóng thoại không phải con của phần tử xoay, tự cập nhật vị trí riêng
+      bubble.style.left = x + 'px';
+      bubble.style.top = (y - BUBBLE_GAP) + 'px';
     }
-    return best;
-  }
 
-  function step() {
-    if (held) return;
-    if (goneAway) return; // đang ẩn ngoài màn hình, chờ hẹn giờ quay lại
+    function angleForDir(idx) {
+      const [dx, dy] = DIRS[idx];
+      return Math.atan2(dx, -dy) * 180 / Math.PI;
+    }
+    function applyRotation() {
+      el.style.transform = `translate(-50%, -50%) rotate(${angleForDir(dirIndex)}deg)`;
+    }
 
-    // ── Giai đoạn "bỏ trốn": bay thẳng, KHÔNG bị chặn bởi biên màn hình ──
-    if (escaping) {
+    // Tìm 1 trong 8 hướng "đi ra xa" điểm (fromX, fromY) nhất — dùng để né chuột & né đồng loại
+    function nearestDirAwayFromPoint(fromX, fromY) {
+      let vx = x - fromX, vy = y - fromY;
+      const len = Math.hypot(vx, vy) || 1;
+      vx /= len; vy /= len;
+      let best = 0, bestDot = -Infinity;
+      for (let i = 0; i < DIRS.length; i++) {
+        const [dx, dy] = DIRS[i];
+        const dot = dx * vx + dy * vy;
+        if (dot > bestDot) { bestDot = dot; best = i; }
+      }
+      return best;
+    }
+
+    function randomMsg() { return MESSAGES[Math.floor(Math.random() * MESSAGES.length)]; }
+    function randomGreeting() { return GREETINGS[Math.floor(Math.random() * GREETINGS.length)]; }
+    function showBubble(text) { bubble.textContent = text; bubble.classList.add('show'); }
+    function hideBubble() { bubble.classList.remove('show'); }
+
+    // Tìm sinh vật khác gần nhất (đang tồn tại, không phải chính mình) — dùng để né & chào
+    function closestPeer() {
+      let best = null;
+      for (const c of creatures) {
+        if (c === api || c.isGone()) continue;
+        const p = c.pos();
+        const d = Math.hypot(x - p.x, y - p.y);
+        if (!best || d < best.d) best = { d, x: p.x, y: p.y };
+      }
+      return best;
+    }
+
+    function step() {
+      if (held) return;
+      if (goneAway) return; // đang ẩn ngoài màn hình, chờ hẹn giờ quay lại
+
+      // ── Giai đoạn "bỏ trốn": bay thẳng, KHÔNG bị chặn bởi biên màn hình ──
+      if (escaping) {
+        const [dx, dy] = DIRS[dirIndex];
+        x += dx * ESCAPE_SPEED;
+        y += dy * ESCAPE_SPEED;
+        place();
+        const w = viewportW(), h = viewportH();
+        const fullyGone = x < -OFFSCREEN_BUFFER || x > w + OFFSCREEN_BUFFER ||
+                           y < -OFFSCREEN_BUFFER || y > h + OFFSCREEN_BUFFER;
+        if (fullyGone) {
+          escaping = false;
+          goneAway = true;
+          hideBubble();
+          const hideDuration = 3000 + Math.random() * 2000; // 3–5 giây
+          clearTimeout(returnTimer);
+          returnTimer = setTimeout(comeBackFromEscape, hideDuration);
+        }
+        return;
+      }
+
+      const peer = closestPeer();
+
+      // ── Né chuột khi lại gần (ưu tiên cao nhất) ──
+      if (hasMouseMoved) {
+        const dist = Math.hypot(x - mouseX, y - mouseY);
+        fleeing = dist < DODGE_RADIUS;
+        if (fleeing) {
+          dirIndex = nearestDirAwayFromPoint(mouseX, mouseY);
+          applyRotation();
+        }
+      }
+
+      // ── Né sinh vật kia khi lại gần (chỉ khi không đang bận né chuột) ──
+      avoiding = false;
+      if (!fleeing && peer && peer.d < AVOID_RADIUS) {
+        dirIndex = nearestDirAwayFromPoint(peer.x, peer.y);
+        applyRotation();
+        avoiding = true;
+      }
+
+      // ── Thỉnh thoảng "chào" nhau khi bay ngang gần (không lặp lại liên tục) ──
+      if (peer && peer.d < GREET_RADIUS) {
+        const now = Date.now();
+        if (now - lastGreetAt > 8000 && Math.random() < 0.05) {
+          lastGreetAt = now;
+          showBubble(randomGreeting());
+          clearTimeout(autoMsgHideTimer);
+          autoMsgHideTimer = setTimeout(() => { if (!held) hideBubble(); }, 1800);
+        }
+      }
+
+      if (!fleeing && !avoiding) {
+        stepsUntilTurn--;
+        if (stepsUntilTurn <= 0) {
+          dirIndex = Math.floor(Math.random() * 8);
+          stepsUntilTurn = cfg.turnMin + Math.random() * (cfg.turnMax - cfg.turnMin);
+          applyRotation();
+        }
+      }
+
+      const speed = fleeing ? FLEE_SPEED : (avoiding ? FLEE_SPEED * 0.7 : NORMAL_SPEED);
       const [dx, dy] = DIRS[dirIndex];
-      x += dx * ESCAPE_SPEED;
-      y += dy * ESCAPE_SPEED;
+      let nx = x + dx * speed;
+      let ny = y + dy * speed;
+
+      const maxX = viewportW() - MARGIN;
+      const maxY = viewportH() - MARGIN;
+
+      // Phản xạ đúng trục va chạm (xem ghi chú phiên bản trước — tránh dính cứng ở góc)
+      const hitX = nx < MARGIN || nx > maxX;
+      const hitY = ny < MARGIN || ny > maxY;
+      if (hitX || hitY) {
+        let newIndex = dirIndex;
+        if (hitX) newIndex = (8 - newIndex) % 8;
+        if (hitY) newIndex = (12 - newIndex) % 8;
+        dirIndex = newIndex;
+        applyRotation();
+        const [ddx, ddy] = DIRS[dirIndex];
+        nx = x + ddx * speed;
+        ny = y + ddy * speed;
+      }
+      nx = Math.max(MARGIN, Math.min(maxX, nx));
+      ny = Math.max(MARGIN, Math.min(maxY, ny));
+
+      x = nx; y = ny;
       place();
-      const w = viewportW(), h = viewportH();
-      const fullyGone = x < -OFFSCREEN_BUFFER || x > w + OFFSCREEN_BUFFER ||
-                         y < -OFFSCREEN_BUFFER || y > h + OFFSCREEN_BUFFER;
-      if (fullyGone) {
-        escaping = false;
-        goneAway = true;
-        hideBubble();
-        const hideDuration = 3000 + Math.random() * 2000; // 3–5 giây
-        clearTimeout(returnTimer);
-        returnTimer = setTimeout(comeBackFromEscape, hideDuration);
-      }
-      return;
     }
 
-    // ── Né chuột khi lại gần ──
-    if (hasMouseMoved) {
-      const dist = Math.hypot(x - mouseX, y - mouseY);
-      fleeing = dist < DODGE_RADIUS;
-      if (fleeing) {
-        dirIndex = nearestDirAwayFrom(mouseX, mouseY);
-        applyRotation();
-      }
+    // Cứ mỗi khoảng thời gian nhất định, nếu chưa bị bắt, tự động "buôn chuyện" 1 câu
+    function scheduleAutoMsg() {
+      clearTimeout(autoMsgTimer);
+      autoMsgTimer = setTimeout(() => {
+        if (!held && !escaping && !goneAway) {
+          showBubble(randomMsg());
+          clearTimeout(autoMsgHideTimer);
+          autoMsgHideTimer = setTimeout(() => { if (!held) hideBubble(); }, 2000);
+        }
+        scheduleAutoMsg();
+      }, cfg.autoMsgInterval);
     }
 
-    if (!fleeing) {
-      stepsUntilTurn--;
-      if (stepsUntilTurn <= 0) {
-        dirIndex = Math.floor(Math.random() * 8);
-        stepsUntilTurn = 40 + Math.random() * 80;
-        applyRotation();
-      }
-    }
-
-    const speed = fleeing ? FLEE_SPEED : NORMAL_SPEED;
-    const [dx, dy] = DIRS[dirIndex];
-    let nx = x + dx * speed;
-    let ny = y + dy * speed;
-
-    const maxX = viewportW() - MARGIN;
-    const maxY = viewportH() - MARGIN;
-
-    // Phản xạ đúng trục va chạm: chỉ lật trục X khi chạm cạnh trái/phải,
-    // chỉ lật trục Y khi chạm cạnh trên/dưới. Khi chạm đúng góc (cả 2 trục),
-    // lật cả 2 — không dùng "đảo ngược 2 lần" vì sẽ triệt tiêu lẫn nhau và
-    // khiến ruồi bị dính cứng ở góc màn hình.
-    const hitX = nx < MARGIN || nx > maxX;
-    const hitY = ny < MARGIN || ny > maxY;
-    if (hitX || hitY) {
-      let newIndex = dirIndex;
-      if (hitX) newIndex = (8 - newIndex) % 8;       // lật trục ngang
-      if (hitY) newIndex = (12 - newIndex) % 8;      // lật trục dọc
-      dirIndex = newIndex;
+    // ── Cơ chế "bỏ trốn": thỉnh thoảng bay thẳng ra khỏi màn hình và biến mất 3–5 giây ──
+    function startEscape() {
+      escaping = true;
+      fleeing = false;
+      dirIndex = Math.floor(Math.random() * 8);
       applyRotation();
-      const [ddx, ddy] = DIRS[dirIndex];
-      nx = x + ddx * speed;
-      ny = y + ddy * speed;
+      showBubble(randomMsg());
+      clearTimeout(autoMsgHideTimer);
+      autoMsgHideTimer = setTimeout(hideBubble, 1200);
     }
-    nx = Math.max(MARGIN, Math.min(maxX, nx));
-    ny = Math.max(MARGIN, Math.min(maxY, ny));
 
-    x = nx; y = ny;
+    function comeBackFromEscape() {
+      goneAway = false;
+      const w = viewportW(), h = viewportH();
+      const edge = Math.floor(Math.random() * 4);
+      if (edge === 0)      { x = MARGIN + Math.random() * (w - 2 * MARGIN); y = MARGIN;     dirIndex = 4; }
+      else if (edge === 1) { x = w - MARGIN; y = MARGIN + Math.random() * (h - 2 * MARGIN); dirIndex = 6; }
+      else if (edge === 2) { x = MARGIN + Math.random() * (w - 2 * MARGIN); y = h - MARGIN; dirIndex = 0; }
+      else                 { x = MARGIN; y = MARGIN + Math.random() * (h - 2 * MARGIN);     dirIndex = 2; }
+      stepsUntilTurn = cfg.turnMin + Math.random() * (cfg.turnMax - cfg.turnMin);
+      place();
+      applyRotation();
+    }
+
+    function scheduleEscape() {
+      clearTimeout(escapeTimer);
+      const delay = 18000 + Math.random() * 14000;
+      escapeTimer = setTimeout(() => {
+        if (!held && !escaping && !goneAway) startEscape();
+        scheduleEscape();
+      }, delay);
+    }
+
+    function startHold(e) {
+      if (escaping || goneAway) return;
+      e.preventDefault();
+      held = true;
+      fleeing = false;
+      el.classList.add('held');
+      clearTimeout(autoMsgHideTimer);
+      showBubble(randomMsg());
+    }
+    function endHold() {
+      if (!held) return;
+      held = false;
+      el.classList.remove('held');
+      hideBubble();
+      dirIndex = Math.floor(Math.random() * 8);
+      stepsUntilTurn = cfg.turnMin + Math.random() * (cfg.turnMax - cfg.turnMin);
+      applyRotation();
+    }
+
+    el.addEventListener('mousedown', startHold);
+    el.addEventListener('touchstart', startHold, { passive: false });
+    window.addEventListener('mouseup', endHold);
+    window.addEventListener('touchend', endHold);
+    window.addEventListener('touchcancel', endHold);
+    window.addEventListener('mousemove', e => {
+      mouseX = e.clientX; mouseY = e.clientY; hasMouseMoved = true;
+    });
+    window.addEventListener('resize', () => {
+      if (escaping || goneAway) return;
+      x = Math.max(MARGIN, Math.min(x, viewportW() - MARGIN));
+      y = Math.max(MARGIN, Math.min(y, viewportH() - MARGIN));
+      place();
+    });
+
     place();
-  }
-
-  function randomMsg() {
-    return FUNNY_MESSAGES[Math.floor(Math.random() * FUNNY_MESSAGES.length)];
-  }
-  function showBubble(text) {
-    bubble.textContent = text;
-    bubble.classList.add('show');
-  }
-  function hideBubble() {
-    bubble.classList.remove('show');
-  }
-
-  // Cứ khoảng 10 giây, nếu chưa bị bắt, tự động "buôn chuyện" 1 câu trong 2 giây
-  function scheduleAutoMsg() {
-    clearTimeout(autoMsgTimer);
-    autoMsgTimer = setTimeout(() => {
-      if (!held && !escaping && !goneAway) {
-        showBubble(randomMsg());
-        clearTimeout(autoMsgHideTimer);
-        autoMsgHideTimer = setTimeout(() => { if (!held) hideBubble(); }, 2000);
-      }
-      scheduleAutoMsg();
-    }, 10000);
-  }
-
-  // ── Cơ chế "bỏ trốn": thỉnh thoảng ruồi bay thẳng ra khỏi màn hình và
-  //    biến mất thật sự trong 3–5 giây, rồi quay lại từ một cạnh khác ──
-  function startEscape() {
-    escaping = true;
-    fleeing = false;
-    dirIndex = Math.floor(Math.random() * 8); // chọn ngẫu nhiên 1 trong 8 hướng để chạy trốn
     applyRotation();
-    showBubble(randomMsg());
-    clearTimeout(autoMsgHideTimer);
-    autoMsgHideTimer = setTimeout(hideBubble, 1200); // ẩn câu thoại sớm hơn lúc nó rời hẳn màn hình
+    setInterval(step, 28);
+    scheduleAutoMsg();
+    scheduleEscape();
+
+    const api = {
+      pos: () => ({ x, y }),
+      isGone: () => goneAway || escaping
+    };
+    creatures.push(api);
+    return api;
   }
 
-  function comeBackFromEscape() {
-    goneAway = false;
-    const w = viewportW(), h = viewportH();
-    // Xuất hiện trở lại từ 1 trong 4 cạnh màn hình, bay hướng vào trong
-    const edge = Math.floor(Math.random() * 4);
-    if (edge === 0)      { x = MARGIN + Math.random() * (w - 2 * MARGIN); y = MARGIN;     dirIndex = 4; } // từ trên, bay xuống
-    else if (edge === 1) { x = w - MARGIN; y = MARGIN + Math.random() * (h - 2 * MARGIN); dirIndex = 6; } // từ phải, bay sang trái
-    else if (edge === 2) { x = MARGIN + Math.random() * (w - 2 * MARGIN); y = h - MARGIN; dirIndex = 0; } // từ dưới, bay lên
-    else                 { x = MARGIN; y = MARGIN + Math.random() * (h - 2 * MARGIN);     dirIndex = 2; } // từ trái, bay sang phải
-    stepsUntilTurn = 40 + Math.random() * 60;
-    place();
-    applyRotation();
-  }
+  const FLY_MSGS = (Array.isArray(window.FLY_MESSAGES) && window.FLY_MESSAGES.length)
+    ? window.FLY_MESSAGES
+    : ['Bíp bíp, tôi là ruồi! 🪰'];
+  // Muỗi dùng chung kho câu thoại với ruồi, trừ khi bạn định nghĩa riêng window.MOSQUITO_MESSAGES
+  const MOSQUITO_MSGS = (Array.isArray(window.MOSQUITO_MESSAGES) && window.MOSQUITO_MESSAGES.length)
+    ? window.MOSQUITO_MESSAGES
+    : FLY_MSGS;
 
-  // Cứ mỗi 18–32 giây, nếu ruồi đang tự do bay (không bị bắt/không đang trốn), có 1 lần bỏ trốn
-  function scheduleEscape() {
-    clearTimeout(escapeTimer);
-    const delay = 18000 + Math.random() * 14000;
-    escapeTimer = setTimeout(() => {
-      if (!held && !escaping && !goneAway) startEscape();
-      scheduleEscape();
-    }, delay);
-  }
-
-  function startHold(e) {
-    if (escaping || goneAway) return; // đang trốn/đã biến mất thì không thể bắt được
-    e.preventDefault();
-    held = true;
-    fleeing = false;
-    fly.classList.add('held');
-    clearTimeout(autoMsgHideTimer);
-    showBubble(randomMsg()); // bắt được thì đứng yên, hiện đúng 1 câu duy nhất
-  }
-
-  function endHold() {
-    if (!held) return;
-    held = false;
-    fly.classList.remove('held');
-    hideBubble();
-    // chọn hướng bay mới ngẫu nhiên để không lao thẳng vào chuột
-    dirIndex = Math.floor(Math.random() * 8);
-    stepsUntilTurn = 40 + Math.random() * 60;
-    applyRotation();
-  }
-
-  fly.addEventListener('mousedown', startHold);
-  fly.addEventListener('touchstart', startHold, { passive: false });
-  window.addEventListener('mouseup', endHold);
-  window.addEventListener('touchend', endHold);
-  window.addEventListener('touchcancel', endHold);
-
-  window.addEventListener('mousemove', e => {
-    mouseX = e.clientX; mouseY = e.clientY; hasMouseMoved = true;
+  createCreature({
+    elId: 'flyEl', bubbleId: 'flyBubble', messages: FLY_MSGS,
+    normalSpeed: 1.5, fleeSpeed: 4.4, escapeSpeed: 3.2,
+    margin: 30, dodgeRadius: 110, avoidRadius: 46, greetRadius: 85,
+    bubbleGap: 30, turnMin: 40, turnMax: 120, autoMsgInterval: 10000
   });
 
-  window.addEventListener('resize', () => {
-    // Không ép toạ độ về trong màn hình khi đang bay trốn / đã biến mất,
-    // để không phá vỡ hiệu ứng "ra khỏi trang web".
-    if (escaping || goneAway) return;
-    x = Math.max(MARGIN, Math.min(x, viewportW() - MARGIN));
-    y = Math.max(MARGIN, Math.min(y, viewportH() - MARGIN));
-    place();
+  // Muỗi bay nhanh hơn, đổi hướng liên tục hơn (bay ngoằn ngoèo đặc trưng)
+  createCreature({
+    elId: 'mosquitoEl', bubbleId: 'mosquitoBubble', messages: MOSQUITO_MSGS,
+    normalSpeed: 1.9, fleeSpeed: 4.8, escapeSpeed: 3.4,
+    margin: 24, dodgeRadius: 100, avoidRadius: 46, greetRadius: 85,
+    bubbleGap: 24, turnMin: 14, turnMax: 45, autoMsgInterval: 13000
   });
-
-  place();
-  applyRotation();
-  moveTimer = setInterval(step, 28);
-  scheduleAutoMsg();
-  scheduleEscape();
 })();
 </script>
 </body>
