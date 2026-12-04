@@ -1964,6 +1964,9 @@ updateHistoryBadge();
     const GREET_RADIUS = cfg.greetRadius;   // bán kính có thể "chào" nhau
     const BUBBLE_GAP = cfg.bubbleGap;
     const OFFSCREEN_BUFFER = 70;
+    const MESSAGE_DURATION = 4500;
+    const GREETING_DURATION = 3000;
+    const ESCAPE_MESSAGE_DURATION = 2000;
 
     let held = false, fleeing = false, avoiding = false;
     let escaping = false, goneAway = false;
@@ -2065,13 +2068,13 @@ updateHistoryBadge();
       }
 
       // ── Thỉnh thoảng "chào" nhau khi bay ngang gần (không lặp lại liên tục) ──
-      if (peer && peer.d < GREET_RADIUS) {
+      if (peer && peer.d < GREET_RADIUS && !bubble.classList.contains('show')) {
         const now = Date.now();
         if (now - lastGreetAt > 8000 && Math.random() < 0.05) {
           lastGreetAt = now;
           showBubble(randomGreeting());
           clearTimeout(autoMsgHideTimer);
-          autoMsgHideTimer = setTimeout(() => { if (!held) hideBubble(); }, 1800);
+          autoMsgHideTimer = setTimeout(() => { if (!held) hideBubble(); }, GREETING_DURATION);
         }
       }
 
@@ -2116,10 +2119,10 @@ updateHistoryBadge();
     function scheduleAutoMsg() {
       clearTimeout(autoMsgTimer);
       autoMsgTimer = setTimeout(() => {
-        if (!held && !escaping && !goneAway) {
+        if (!held && !escaping && !goneAway && !bubble.classList.contains('show')) {
           showBubble(randomMsg());
           clearTimeout(autoMsgHideTimer);
-          autoMsgHideTimer = setTimeout(() => { if (!held) hideBubble(); }, 2000);
+          autoMsgHideTimer = setTimeout(() => { if (!held) hideBubble(); }, MESSAGE_DURATION);
         }
         scheduleAutoMsg();
       }, cfg.autoMsgInterval);
@@ -2133,7 +2136,7 @@ updateHistoryBadge();
       applyRotation();
       showBubble(randomMsg());
       clearTimeout(autoMsgHideTimer);
-      autoMsgHideTimer = setTimeout(hideBubble, 1200);
+      autoMsgHideTimer = setTimeout(hideBubble, ESCAPE_MESSAGE_DURATION);
     }
 
     function comeBackFromEscape() {
@@ -2153,7 +2156,7 @@ updateHistoryBadge();
       clearTimeout(escapeTimer);
       const delay = 18000 + Math.random() * 14000;
       escapeTimer = setTimeout(() => {
-        if (!held && !escaping && !goneAway) startEscape();
+        if (!held && !escaping && !goneAway && !bubble.classList.contains('show')) startEscape();
         scheduleEscape();
       }, delay);
     }
@@ -2171,7 +2174,7 @@ updateHistoryBadge();
       if (!held) return;
       held = false;
       el.classList.remove('held');
-      hideBubble();
+      autoMsgHideTimer = setTimeout(hideBubble, MESSAGE_DURATION);
       dirIndex = Math.floor(Math.random() * 8);
       stepsUntilTurn = cfg.turnMin + Math.random() * (cfg.turnMax - cfg.turnMin);
       applyRotation();
