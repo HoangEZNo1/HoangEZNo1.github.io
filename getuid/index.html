@@ -37,14 +37,16 @@
     <label for="entries">Nhập username hoặc link Facebook, mỗi dòng một mục</label>
     <textarea id="entries" required spellcheck="false" autocomplete="off" placeholder="facebook.com/username&#10;https://m.facebook.com/profile.php?id=123456789&#10;www.facebook.com/groups/123456789"></textarea>
     <button type="submit">Get UID</button>
-    <p class="note" id="lookup-note">Link chứa ID số được xử lý trong trình duyệt. Username và link chưa chứa ID cần API tra cứu. API hiện chưa được kết nối.</p>
+    <p class="note" id="lookup-note">Link chứa ID số được xử lý trong trình duyệt. Để tra username hoặc link chưa có ID, hãy sao chép các dòng lỗi rồi mở <a href="https://getuid.live/" target="_blank" rel="noopener noreferrer">GetUID.live</a>.</p>
   </form>
   <section class="panel" aria-label="Kết quả">
     <div class="toolbar">
       <strong>Kết quả</strong>
       <span id="progress" role="status">0/0 đã xử lý</span>
+      <span id="extracted">UID đã lấy: 0</span>
       <span id="failed">Failed URLs: 0</span>
       <button id="copy" type="button" disabled>Sao chép toàn bộ UID</button>
+      <button id="copy-failed" type="button" disabled>Sao chép dòng lỗi</button>
       <span id="copy-status" role="status"></span>
     </div>
     <div class="table-wrap">

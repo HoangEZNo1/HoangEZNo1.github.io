@@ -74,7 +74,10 @@ const progress = document.getElementById('progress');
 const failed = document.getElementById('failed');
 const copy = document.getElementById('copy');
 const copyStatus = document.getElementById('copy-status');
+const extracted = document.getElementById('extracted');
+const copyFailed = document.getElementById('copy-failed');
 let uids = [];
+let failedInputs = [];
 
 if (RESOLVER_ENDPOINT) {
   document.getElementById('lookup-note').textContent =
@@ -92,13 +95,16 @@ form.addEventListener('submit', async event => {
   const submit = form.querySelector('button[type="submit"]');
   submit.disabled = true;
   copy.disabled = true;
+  copyFailed.disabled = true;
   copyStatus.textContent = '';
   uids = [];
+  failedInputs = [];
   let next = 0;
   let done = 0;
   let failures = 0;
   progress.textContent = '0/' + lines.length + ' đã xử lý';
   failed.textContent = 'Failed URLs: 0';
+  extracted.textContent = 'UID đã lấy: 0';
 
   const rows = lines.map(input => {
     const row = document.createElement('tr');
@@ -116,9 +122,13 @@ form.addEventListener('submit', async event => {
       rows[index].cells[1].textContent = uid ?? '—';
       rows[index].cells[2].textContent = status;
       if (uid) uids[index] = uid;
-      else failures++;
+      else {
+        failures++;
+        failedInputs[index] = lines[index];
+      }
       progress.textContent = ++done + '/' + lines.length + ' đã xử lý';
       failed.textContent = 'Failed URLs: ' + failures;
+      extracted.textContent = 'UID đã lấy: ' + (done - failures);
     }
   }
 
@@ -127,15 +137,19 @@ form.addEventListener('submit', async event => {
   } finally {
     submit.disabled = false;
     copy.disabled = !uids.some(Boolean);
+    copyFailed.disabled = !failedInputs.some(Boolean);
   }
 });
 
-copy.addEventListener('click', async () => {
+async function copyLines(lines, label) {
   try {
-    const found = uids.filter(Boolean);
-    await navigator.clipboard.writeText(found.join('\n'));
-    copyStatus.textContent = 'Đã sao chép ' + found.length + ' UID.';
+    const items = lines.filter(Boolean);
+    await navigator.clipboard.writeText(items.join('\n'));
+    copyStatus.textContent = 'Đã sao chép ' + items.length + ' ' + label + '.';
   } catch {
-    copyStatus.textContent = 'Không thể sao chép. Bạn có thể chọn UID trong bảng.';
+    copyStatus.textContent = 'Không thể sao chép. Bạn có thể chọn nội dung trong bảng.';
   }
-});
+}
+
+copy.addEventListener('click', () => copyLines(uids, 'UID'));
+copyFailed.addEventListener('click', () => copyLines(failedInputs, 'dòng lỗi'));
