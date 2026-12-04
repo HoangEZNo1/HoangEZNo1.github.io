@@ -379,6 +379,31 @@ nav {
 .tfa-select:hover { border-color: rgba(0,212,255,0.45); }
 .tfa-select:focus { border-color: var(--cyan); }
 
+.saved-keys {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border2);
+}
+.saved-key-row {
+  display: flex;
+  gap: 8px;
+}
+.saved-key-row > :first-child { flex: 1; min-width: 0; }
+.saved-key-name { margin: 0; padding-right: 12px; }
+.saved-key-button {
+  padding: 8px 12px;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--cyan);
+  font: inherit;
+  cursor: pointer;
+}
+.saved-key-button:disabled { opacity: .45; cursor: default; }
+.saved-key-note { color: var(--muted2); font-size: 12px; }
+
 .btn-generate {
   width: 100%;
   padding: 15px;
@@ -944,6 +969,19 @@ nav {
 <div class="page active" id="page-2fa">
   <div class="tfa-container">
     <div class="card">
+      <section class="saved-keys" aria-label="Khóa 2FA đã lưu">
+        <div class="saved-key-row">
+          <select class="tfa-select" id="savedKeyList" aria-label="Chọn khóa 2FA đã lưu"></select>
+          <button class="saved-key-button" id="deleteSavedKey" type="button" disabled>Xóa</button>
+        </div>
+        <form class="saved-key-row" id="saveKeyForm">
+          <input class="tfa-input saved-key-name" id="savedKeyName" aria-label="Tên khóa 2FA"
+                 placeholder="Đặt tên để lưu khóa" maxlength="60" required autocomplete="off">
+          <button class="saved-key-button" type="submit">Lưu khóa</button>
+        </form>
+        <p class="saved-key-note">Khóa được lưu trong trình duyệt này, ở dạng không mã hóa.</p>
+      </section>
+
       <label class="input-label">🔑 Secret Key (Base32)</label>
       <div class="input-wrapper">
         <input class="tfa-input" type="text" id="secretKey"
@@ -1418,6 +1456,111 @@ async function generateTOTP() {
     errEl.classList.add('visible');
   }
 }
+
+const SAVED_2FA_KEY = 'sec_toolkit_saved_2fa';
+const savedKeyList = document.getElementById('savedKeyList');
+const savedKeyName = document.getElementById('savedKeyName');
+const deleteSavedKey = document.getElementById('deleteSavedKey');
+const tfaKeyInput = document.getElementById('secretKey');
+
+function readSavedKeys() {
+  const keys = JSON.parse(localStorage.getItem(SAVED_2FA_KEY) ?? '[]');
+  if (!Array.isArray(keys)) throw new Error('Invalid saved keys');
+  return keys;
+}
+
+function updateSavedKeyList(keys, selected = '') {
+  const placeholder = keys.length ? 'Chọn khóa đã lưu' : 'Chưa có khóa đã lưu';
+  savedKeyList.replaceChildren(new Option(placeholder, ''),
+    ...keys.map(key => new Option(key.name, key.id)));
+  savedKeyList.value = selected;
+  if (savedKeyList.selectedIndex < 0) savedKeyList.selectedIndex = 0;
+  deleteSavedKey.disabled = !savedKeyList.value;
+}
+
+function reloadSavedKeys() {
+  try {
+    updateSavedKeyList(readSavedKeys(), savedKeyList.value);
+  } catch {
+    updateSavedKeyList([]);
+    showToast('Không thể đọc khóa đã lưu trong trình duyệt.');
+  }
+}
+
+document.getElementById('saveKeyForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const name = savedKeyName.value.trim();
+  const secret = tfaKeyInput.value.trim().replace(/\s/g, '').toUpperCase();
+  if (!name) {
+    showToast('Vui lòng nhập tên khóa.');
+    savedKeyName.focus();
+    return;
+  }
+  if (!/^[A-Z2-7]+=*$/.test(secret) || !base32Decode(secret).length) {
+    showToast('Vui lòng nhập khóa Base32 hợp lệ trước khi lưu.');
+    tfaKeyInput.focus();
+    return;
+  }
+  try {
+    const keys = readSavedKeys();
+    if (keys.some(key => key.name.toLowerCase() === name.toLowerCase())) {
+      showToast('Tên này đã được dùng. Hãy chọn tên khác.');
+      return;
+    }
+    const key = {
+      id: crypto.randomUUID(),
+      name,
+      secret,
+      digits: document.getElementById('digits').value,
+      period: document.getElementById('period').value
+    };
+    keys.push(key);
+    localStorage.setItem(SAVED_2FA_KEY, JSON.stringify(keys));
+    updateSavedKeyList(keys, key.id);
+    savedKeyName.value = '';
+    showToast('Đã lưu khóa 2FA.');
+  } catch {
+    showToast('Không thể lưu khóa trong trình duyệt này.');
+  }
+});
+
+savedKeyList.addEventListener('change', () => {
+  deleteSavedKey.disabled = !savedKeyList.value;
+  if (!savedKeyList.value) return;
+  try {
+    const keys = readSavedKeys();
+    const key = keys.find(entry => entry.id === savedKeyList.value);
+    if (!key) {
+      updateSavedKeyList(keys);
+      return;
+    }
+    tfaKeyInput.value = key.secret;
+    document.getElementById('digits').value = key.digits;
+    document.getElementById('period').value = key.period;
+    generateTOTP();
+  } catch {
+    showToast('Không thể mở khóa đã lưu.');
+  }
+});
+
+deleteSavedKey.addEventListener('click', () => {
+  try {
+    const keys = readSavedKeys();
+    const key = keys.find(entry => entry.id === savedKeyList.value);
+    if (!key || !confirm('Xóa khóa đã lưu “' + key.name + '”?')) return;
+    const remaining = keys.filter(entry => entry.id !== key.id);
+    localStorage.setItem(SAVED_2FA_KEY, JSON.stringify(remaining));
+    updateSavedKeyList(remaining);
+    showToast('Đã xóa khóa đã lưu.');
+  } catch {
+    showToast('Không thể xóa khóa đã lưu.');
+  }
+});
+
+window.addEventListener('storage', event => {
+  if (event.key === SAVED_2FA_KEY || event.key === null) reloadSavedKeys();
+});
+reloadSavedKeys();
 
 function fmtCode(code, digits) {
   return digits === 6 ? code.slice(0,3) + ' ' + code.slice(3) : code.slice(0,4) + ' ' + code.slice(4);
