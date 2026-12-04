@@ -823,137 +823,44 @@ nav {
 .nav-clock::before { content: '🕐'; font-size: 14px; }
 
 /* ═══════════════════════════════════════════
-   DATE BAR (Dương lịch / Âm lịch)
+   HORIZONTAL WORLD CLOCK
 ═══════════════════════════════════════════ */
-.date-bar {
+.app-main {
   display: flex;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 16px 24px 0;
-  position: relative;
-  z-index: 1;
-}
-.date-card {
+  flex-direction: column;
   flex: 1;
-  min-width: 230px;
+  min-width: 0;
+}
+.world-clock-bar {
+  margin: 16px 24px 0;
   background: var(--surface);
   border: 1px solid var(--border2);
   border-radius: var(--radius);
-  padding: 13px 18px;
+  position: relative;
+  z-index: 1;
+}
+.tz-list {
   display: flex;
-  align-items: center;
-  gap: 13px;
-  transition: transform .18s, border-color .18s, box-shadow .18s;
-}
-.date-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(0,212,255,0.35);
-  box-shadow: 0 6px 20px rgba(0,212,255,0.1);
-}
-.date-card.lunar:hover {
-  border-color: rgba(34,197,94,0.45);
-  box-shadow: 0 6px 20px rgba(34,197,94,0.12);
-}
-.date-card .dc-icon {
-  font-size: 26px;
-  flex-shrink: 0;
-}
-.date-card .dc-label {
-  font-size: 12px;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin-bottom: 3px;
-}
-.date-card .dc-value {
-  font-family: 'Share Tech Mono', monospace;
-  font-size: 18px;
-  color: var(--text-bright);
-}
-.date-card .dc-sub {
-  font-size: 13px;
-  color: var(--muted2);
-  margin-top: 2px;
-}
-.date-card.lunar {
-  border-color: rgba(34,197,94,0.25);
-}
-.date-card.lunar .dc-value {
-  color: var(--green);
-}
-
-/* ═══════════════════════════════════════════
-   WORLD CLOCK SIDEBAR
-═══════════════════════════════════════════ */
-.app-layout {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-.world-clock-sidebar {
-  width: 220px;
-  flex-shrink: 0;
-  background: var(--surface);
-  border-right: 1px solid var(--border2);
-  overflow-y: auto;
-  padding: 18px 0 24px;
-}
-.world-clock-sidebar::-webkit-scrollbar { width: 5px; }
-.world-clock-sidebar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
-.wc-title {
-  font-size: 13px;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: var(--muted);
-  padding: 0 18px 16px;
-  text-align: center;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 .tz-row {
   display: flex;
+  flex: 1 0 68px;
   flex-direction: column;
   align-items: center;
-  padding: 13px 10px;
-  border-bottom: 1px solid var(--border);
+  gap: 4px;
+  padding: 9px 6px;
   font-family: 'Share Tech Mono', monospace;
-  transition: background .2s;
-  cursor: default;
 }
-.tz-row:hover {
-  background: rgba(0,212,255,0.05);
-}
-.tz-row.now {
-  background: rgba(0,212,255,0.07);
-}
-.tz-row.now:hover {
-  background: rgba(0,212,255,0.11);
-}
-.tz-off {
-  font-size: 14px;
-  color: var(--muted2);
-  letter-spacing: 1px;
-}
+.tz-row + .tz-row { border-inline-start: 1px solid var(--border); }
+.tz-row.now { background: rgba(0,212,255,0.07); }
+.tz-off { font-size: 12px; color: var(--muted2); }
 .tz-row.now .tz-off { color: var(--cyan); }
-.tz-time {
-  font-size: 22px;
-  color: var(--text-bright);
-  margin-top: 5px;
-  font-weight: 500;
-}
-.tz-date {
-  font-size: 13px;
-  color: var(--muted);
-  margin-top: 3px;
-}
-.app-main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
+.tz-time { font-size: 18px; color: var(--text-bright); }
 
 @media (max-width: 960px) {
-  .world-clock-sidebar { display: none; }
-  .date-bar { flex-direction: column; padding: 12px 12px 0; }
+  .world-clock-bar { margin: 12px 12px 0; }
   .nav-clock { font-size: 15px; padding: 7px 12px; }
 }
 
@@ -1069,36 +976,10 @@ nav {
   </div>
 </nav>
 
-<!-- ═══════ DATE BAR + WORLD CLOCK + PAGES ═══════ -->
-<div class="app-layout">
-
-  <!-- World clock sidebar -->
-  <aside class="world-clock-sidebar" id="worldClockSidebar">
-    <div class="wc-title">🌍 Múi giờ (UTC)</div>
-    <div id="tzList"></div>
-  </aside>
-
-  <div class="app-main">
-
-    <!-- Date bar: Dương lịch / Âm lịch -->
-    <div class="date-bar">
-      <div class="date-card solar">
-        <div class="dc-icon">📅</div>
-        <div>
-          <div class="dc-label">Ngày dương lịch</div>
-          <div class="dc-value" id="solarDate">--/--/----</div>
-          <div class="dc-sub" id="solarWeekday">—</div>
-        </div>
-      </div>
-      <div class="date-card lunar">
-        <div class="dc-icon">🌙</div>
-        <div>
-          <div class="dc-label">Ngày âm lịch</div>
-          <div class="dc-value" id="lunarDate">--/--/----</div>
-          <div class="dc-sub" id="lunarYearName">—</div>
-        </div>
-      </div>
-    </div>
+<main class="app-main">
+  <section class="world-clock-bar" aria-label="Múi giờ">
+    <div class="tz-list" id="tzList" tabindex="0" role="group" aria-label="Danh sách đồng hồ theo múi giờ UTC"></div>
+  </section>
 
 <!-- ═══════ PAGE: 2FA ═══════ -->
 <div class="page active" id="page-2fa">
@@ -1241,10 +1122,7 @@ nav {
   </div>
 </div>
 
-  </div>
-  <!-- /app-main -->
-</div>
-<!-- /app-layout -->
+</main>
 
 <!-- History modal -->
 <div class="modal-overlay" id="historyModal">
@@ -1646,156 +1524,38 @@ function updateNavClock() {
 updateNavClock(); setInterval(updateNavClock, 1000);
 
 /* ══════════════════════════════════
-   ÂM LỊCH (Vietnamese lunar calendar conversion)
-   Algorithm by Ho Ngoc Duc, public domain.
-══════════════════════════════════ */
-function LD_INT(d) { return Math.floor(d); }
-
-function LD_jdFromDate(dd, mm, yy) {
-  const a = LD_INT((14 - mm) / 12);
-  const y = yy + 4800 - a;
-  const m = mm + 12 * a - 3;
-  let jd = dd + LD_INT((153 * m + 2) / 5) + 365 * y + LD_INT(y / 4) - LD_INT(y / 100) + LD_INT(y / 400) - 32045;
-  if (jd < 2299161) {
-    jd = dd + LD_INT((153 * m + 2) / 5) + 365 * y + LD_INT(y / 4) - 32083;
-  }
-  return jd;
-}
-
-function LD_NewMoon(k) {
-  const T = k / 1236.85;
-  const T2 = T * T, T3 = T2 * T, dr = Math.PI / 180;
-  let Jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
-  Jd1 += 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
-  const M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
-  const Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
-  const F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
-  let C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M);
-  C1 = C1 - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr);
-  C1 = C1 - 0.0004 * Math.sin(dr * 3 * Mpr);
-  C1 = C1 + 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mpr));
-  C1 = C1 - 0.0074 * Math.sin(dr * (M - Mpr)) + 0.0004 * Math.sin(dr * (2 * F + M));
-  C1 = C1 - 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mpr));
-  C1 = C1 + 0.0010 * Math.sin(dr * (2 * F - Mpr)) + 0.0005 * Math.sin(dr * (2 * Mpr + M));
-  let deltat;
-  if (T < -11) deltat = 0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3;
-  else deltat = -0.000278 + 0.000265 * T + 0.000262 * T2;
-  return Jd1 + C1 - deltat;
-}
-
-function LD_SunLongitude(jdn) {
-  const T = (jdn - 2451545.0) / 36525, T2 = T * T, dr = Math.PI / 180;
-  const M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
-  const L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
-  let DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M);
-  DL = DL + (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M);
-  let L = (L0 + DL) * dr;
-  L = L - Math.PI * 2 * LD_INT(L / (Math.PI * 2));
-  return L;
-}
-
-function LD_getSunLongitude(dayNumber, timeZone) {
-  return LD_INT(LD_SunLongitude(dayNumber - 0.5 - timeZone / 24) / Math.PI * 6);
-}
-function LD_getNewMoonDay(k, timeZone) {
-  return LD_INT(LD_NewMoon(k) + 0.5 + timeZone / 24);
-}
-function LD_getLunarMonth11(yy, timeZone) {
-  const off = LD_jdFromDate(31, 12, yy) - 2415021;
-  const k = LD_INT(off / 29.530588853);
-  let nm = LD_getNewMoonDay(k, timeZone);
-  const sunLong = LD_getSunLongitude(nm, timeZone);
-  if (sunLong >= 9) nm = LD_getNewMoonDay(k - 1, timeZone);
-  return nm;
-}
-function LD_getLeapMonthOffset(a11, timeZone) {
-  const k = LD_INT((a11 - 2415021.076998695) / 29.530588853 + 0.5);
-  let last = 0, i = 1;
-  let arc = LD_getSunLongitude(LD_getNewMoonDay(k + i, timeZone), timeZone);
-  do {
-    last = arc; i++;
-    arc = LD_getSunLongitude(LD_getNewMoonDay(k + i, timeZone), timeZone);
-  } while (arc !== last && i < 14);
-  return i - 1;
-}
-function convertSolar2Lunar(dd, mm, yy, timeZone) {
-  const dayNumber = LD_jdFromDate(dd, mm, yy);
-  const k = LD_INT((dayNumber - 2415021.076998695) / 29.530588853);
-  let monthStart = LD_getNewMoonDay(k + 1, timeZone);
-  if (monthStart > dayNumber) monthStart = LD_getNewMoonDay(k, timeZone);
-  let a11 = LD_getLunarMonth11(yy, timeZone);
-  let b11 = a11, lunarYear;
-  if (a11 >= monthStart) { lunarYear = yy; a11 = LD_getLunarMonth11(yy - 1, timeZone); }
-  else { lunarYear = yy + 1; b11 = LD_getLunarMonth11(yy + 1, timeZone); }
-  const lunarDay = dayNumber - monthStart + 1;
-  const diff = LD_INT((monthStart - a11) / 29);
-  let lunarLeap = 0, lunarMonth = diff + 11;
-  if (b11 - a11 > 365) {
-    const leapMonthDiff = LD_getLeapMonthOffset(a11, timeZone);
-    if (diff >= leapMonthDiff) { lunarMonth = diff + 10; if (diff === leapMonthDiff) lunarLeap = 1; }
-  }
-  if (lunarMonth > 12) lunarMonth -= 12;
-  if (lunarMonth >= 11 && diff < 4) lunarYear -= 1;
-  return { day: lunarDay, month: lunarMonth, year: lunarYear, leap: lunarLeap };
-}
-
-const CAN_NAMES = ['Giáp','Ất','Bính','Đinh','Mậu','Kỷ','Canh','Tân','Nhâm','Quý'];
-const CHI_NAMES = ['Tý','Sửu','Dần','Mão','Thìn','Tỵ','Ngọ','Mùi','Thân','Dậu','Tuất','Hợi'];
-function canChiYear(y) { return `${CAN_NAMES[(y + 6) % 10]} ${CHI_NAMES[(y + 8) % 12]}`; }
-
-const WEEKDAY_VI = ['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'];
-
-/* ══════════════════════════════════
-   DATE BAR — Dương lịch / Âm lịch
-══════════════════════════════════ */
-function updateDateBar() {
-  const now = new Date();
-  const dd = now.getDate(), mm = now.getMonth() + 1, yy = now.getFullYear();
-  document.getElementById('solarDate').textContent = `${String(dd).padStart(2,'0')}/${String(mm).padStart(2,'0')}/${yy}`;
-  document.getElementById('solarWeekday').textContent = WEEKDAY_VI[now.getDay()];
-
-  try {
-    const lunar = convertSolar2Lunar(dd, mm, yy, 7);
-    document.getElementById('lunarDate').textContent =
-      `${String(lunar.day).padStart(2,'0')}/${String(lunar.month).padStart(2,'0')}${lunar.leap ? ' (nhuận)' : ''}/${lunar.year}`;
-    document.getElementById('lunarYearName').textContent = `Năm ${canChiYear(lunar.year)}`;
-  } catch (e) {
-    document.getElementById('lunarDate').textContent = '—';
-  }
-}
-updateDateBar();
-setInterval(updateDateBar, 60000); // date rarely changes; refresh every minute is enough
-
-/* ══════════════════════════════════
-   WORLD CLOCK SIDEBAR (UTC-10..-1, +1..+10)
+   WORLD CLOCK (UTC-10..-1, +1..+10)
 ══════════════════════════════════ */
 const TZ_OFFSETS = [-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7,8,9,10];
+const tzList = document.getElementById('tzList');
 const deviceOffsetHours = -new Date().getTimezoneOffset() / 60;
+const formatClockTime = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'UTC',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23'
+});
 
-function buildWorldClockList() {
-  const wrap = document.getElementById('tzList');
-  wrap.innerHTML = TZ_OFFSETS.map(off => `
-    <div class="tz-row${off === deviceOffsetHours ? ' now' : ''}" id="tz-${off}">
-      <div class="tz-off">UTC${off > 0 ? '+' : ''}${off}</div>
-      <div class="tz-time" id="tz-time-${off}">--:--:--</div>
-      <div class="tz-date" id="tz-date-${off}">--/--</div>
-    </div>`).join('');
-}
+tzList.innerHTML = TZ_OFFSETS.map(off => `
+  <div class="tz-row${off === deviceOffsetHours ? ' now' : ''}">
+    <div class="tz-off">UTC${off > 0 ? '+' : ''}${off}</div>
+    <time class="tz-time">--:--</time>
+  </div>`).join('');
 
+const timeLabels = tzList.querySelectorAll('.tz-time');
 function updateWorldClock() {
-  const now = new Date();
-  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
-  TZ_OFFSETS.forEach(off => {
-    const t = new Date(utcMs + off * 3600000);
-    const timeEl = document.getElementById(`tz-time-${off}`);
-    const dateEl = document.getElementById(`tz-date-${off}`);
-    if (timeEl) timeEl.textContent = t.toLocaleTimeString('vi-VN', { hour12: false });
-    if (dateEl) dateEl.textContent = `${String(t.getDate()).padStart(2,'0')}/${String(t.getMonth()+1).padStart(2,'0')}`;
+  const now = Date.now();
+  TZ_OFFSETS.forEach((off, index) => {
+    const time = formatClockTime.format(now + off * 3600000);
+    const label = timeLabels[index];
+    if (label.textContent !== time) {
+      label.textContent = time;
+      label.dateTime = time;
+    }
   });
+  setTimeout(updateWorldClock, 60000 - now % 60000);
 }
-buildWorldClockList();
 updateWorldClock();
-setInterval(updateWorldClock, 1000);
 
 document.getElementById('secretKey').addEventListener('keydown', e => { if (e.key === 'Enter') generateTOTP(); });
 
