@@ -701,7 +701,7 @@ nav {
 .rm-row { display: flex; gap: 8px; font-size: 14px; }
 .rm-label { color: #4d7a59; min-width: 36px; }
 .rm-value { color: #6b9b77; }
-.reader-body { flex: 1; overflow-y: auto; padding: 18px 22px; font-size: 17px; line-height: 1.75; color: var(--text); word-break: break-word; }
+.reader-body { white-space: pre-wrap; flex: 1; overflow-y: auto; padding: 18px 22px; font-size: 17px; line-height: 1.75; color: var(--text); word-break: break-word; }
 .reader-body::-webkit-scrollbar { width: 4px; }
 .reader-body::-webkit-scrollbar-thumb { background: #1e2d4a; border-radius: 2px; }
 
@@ -971,7 +971,6 @@ nav {
       <div class="nav-link-dot"></div>
       ✉ Temp Mail
     </div>
-    <a class="nav-link" href="/getuid/">Get UID</a>
   </div>
   <div class="nav-right">
     <div class="nav-clock" id="navClock">--:--:--</div>
@@ -1087,7 +1086,7 @@ nav {
         <button class="btn-sm" onclick="generateEmail()">+ <span class="label">New</span></button>
         <button class="btn-sm" id="copyMailBtn" onclick="copyEmail()">⎘ <span class="label">Copy</span></button>
         <button class="btn-sm" onclick="refreshInbox()">↻ <span class="label">Refresh</span></button>
-        <button class="btn-sm danger" onclick="deleteEmail()">🗑 <span class="label">Delete</span></button>
+        <button class="btn-sm danger" onclick="closeMailbox()">✕ <span class="label">Đóng hộp thư</span></button>
       </div>
     </div>
 
@@ -1645,45 +1644,41 @@ async function pasteSecretKey() {
 /* ══════════════════════════════════
    TEMP MAIL LOGIC
 ══════════════════════════════════ */
-// mail.tm and mail.gw are mirror services run by the same team with an
-// identical API. If one is down/overloaded we fall back to the other.
-const MAIL_ENDPOINTS = ['https://api.mail.tm', 'https://api.mail.gw'];
-let API = MAIL_ENDPOINTS[0]; // active base, locked once an account is created on it
-let mailEmail = null, mailToken = null, mailAccountId = null;
+const MAIL_API = 'https://api.guerrillamail.com/ajax.php';
+let mailEmail = null, mailSession = null;
 let mailMessages = [];
-let mailAutoRefresh = true;
-let mailTimer = null, mailSkipRefresh = false;
-let mailHistory = JSON.parse(localStorage.getItem('tempmail_history') || '[]');
+let mailAutoRefresh = true, mailTimer = null;
+let mailLoading = null, selectedMessageId = null;
+const readMessageIds = new Set();
+let mailHistory = [];
 
-// fetch with a timeout so a hung/overloaded server fails fast instead of
-// leaving the UI stuck on "Đang tạo..." forever
-async function fetchTimeout(url, options = {}, ms = 8000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ms);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
+try {
+  const savedHistory = JSON.parse(localStorage.getItem('tempmail_history') || '[]');
+  if (Array.isArray(savedHistory)) {
+    mailHistory = savedHistory.filter(item => typeof item?.address === 'string');
   }
+} catch {
+  // Inbox access does not depend on local history.
 }
 
-// Try each mail API endpoint until one responds with a usable domain list.
-// Returns { base, domain }. Throws a descriptive Error if all fail.
-async function pickWorkingEndpoint() {
-  let lastErr = null;
-  for (const base of MAIL_ENDPOINTS) {
-    try {
-      const res = await fetchTimeout(`${base}/domains?page=1`, {}, 8000);
-      if (!res.ok) { lastErr = new Error(`HTTP ${res.status} từ ${base}`); continue; }
-      const data = await res.json();
-      const domains = (data['hydra:member'] || []).filter(d => d.isActive !== false);
-      if (!domains.length) { lastErr = new Error(`${base} không có domain khả dụng`); continue; }
-      return { base, domain: domains[0].domain };
-    } catch (e) {
-      lastErr = e.name === 'AbortError' ? new Error(`${base} không phản hồi (timeout)`) : e;
-    }
-  }
-  throw lastErr || new Error('Không có API nào khả dụng');
+async function mailRequest(action, params = {}, session = null) {
+  const url = new URL(MAIL_API);
+  url.search = new URLSearchParams({ f: action, ...params });
+  if (session) url.searchParams.set('sid_token', session);
+  const response = await fetch(url, {
+    credentials: 'omit',
+    cache: 'no-store',
+    referrerPolicy: 'no-referrer',
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return response.json();
+}
+
+function decodeMailText(value) {
+  const node = document.createElement('template');
+  node.innerHTML = String(value ?? '');
+  return node.content.textContent;
 }
 
 function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -1696,94 +1691,76 @@ function fmtTime(iso) {
 }
 function fmtFull(iso) { return new Date(iso).toLocaleString('vi-VN', { hour12: false }); }
 
-async function generateEmail(retryCount = 0) {
+async function generateEmail() {
   const btn = document.getElementById('welcomeGenBtn');
-  if (btn) { btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Đang tạo...'; }
-  stopMailRefresh();
+  if (btn.disabled || mailSession) return;
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Đang tạo...';
 
   try {
-    // 1) find a working endpoint + active domain (tries mail.tm, then mail.gw)
-    const { base, domain } = await pickWorkingEndpoint();
-    API = base;
-
-    const user     = Math.random().toString(36).slice(2,10) + Math.floor(Math.random()*99);
-    const address  = `${user}@${domain}`;
-    const password = Math.random().toString(36).slice(2,18);
-
-    // 2) create account
-    const accRes = await fetchTimeout(`${API}/accounts`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ address, password })
-    }, 8000);
-
-    if (accRes.status === 429) {
-      // rate limited — wait a beat and retry once automatically
-      if (retryCount < 1) {
-        showToast('⏳ API đang giới hạn tốc độ, thử lại sau 2s...');
-        await new Promise(r => setTimeout(r, 2000));
-        return generateEmail(retryCount + 1);
-      }
-      throw new Error('Bị giới hạn tốc độ (429). Vui lòng thử lại sau ít phút.');
+    const { email_addr: address, sid_token: session } = await mailRequest('get_email_address');
+    if (typeof address !== 'string' || !address.includes('@') || !session) {
+      throw new Error('Dịch vụ chưa cấp địa chỉ email.');
     }
-    if (!accRes.ok) {
-      const body = await accRes.text().catch(() => '');
-      throw new Error(`Tạo tài khoản thất bại (HTTP ${accRes.status}) ${body ? '– ' + body.slice(0,120) : ''}`);
-    }
-    const acc = await accRes.json();
-    mailAccountId = acc.id;
-
-    // 3) get auth token
-    const tokRes = await fetchTimeout(`${API}/token`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ address, password })
-    }, 8000);
-    if (!tokRes.ok) throw new Error(`Lấy token thất bại (HTTP ${tokRes.status})`);
-    mailToken = (await tokRes.json()).token;
+    mailSession = session;
     mailEmail = address;
 
-    // History
     mailHistory.unshift({ address, createdAt: new Date().toISOString() });
-    if (mailHistory.length > 10) mailHistory = mailHistory.slice(0, 10);
-    localStorage.setItem('tempmail_history', JSON.stringify(mailHistory));
+    mailHistory = mailHistory.slice(0, 10);
+    try { localStorage.setItem('tempmail_history', JSON.stringify(mailHistory)); } catch {}
     updateHistoryBadge();
 
     document.getElementById('emailAddress').textContent = address;
+    document.getElementById('msgCount').textContent = 'Đang tải hộp thư…';
     document.getElementById('mailWelcome').style.display = 'none';
-    const inbox = document.getElementById('mailInbox');
-    inbox.style.display = 'flex';
-
+    document.getElementById('mailInbox').style.display = 'flex';
     await loadMessages();
-    if (mailAutoRefresh) startMailRefresh();
-  } catch(e) {
-    console.error('generateEmail error:', e);
-    const msg = e && e.message ? e.message : 'Không rõ nguyên nhân';
-    showToast(`❌ Lỗi kết nối API: ${msg}`, 4000);
+    if (mailSession === session && mailAutoRefresh) startMailRefresh();
+  } catch (error) {
+    showToast('❌ Không tạo được email tạm. Vui lòng thử lại. (' + error.message + ')', 4000);
   } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<span>+</span> Generate Email'; }
+    btn.disabled = false;
+    btn.innerHTML = '<span>+</span> Generate Email';
   }
 }
 
 async function loadMessages() {
-  if (!mailToken || mailSkipRefresh) { mailSkipRefresh = false; return; }
-  try {
-    const res = await fetchTimeout(`${API}/messages`, { headers: { Authorization: `Bearer ${mailToken}` } }, 8000);
-    if (res.status === 401) {
-      showToast('❌ Phiên đã hết hạn, hãy tạo email mới.');
-      stopMailRefresh();
-      return;
+  const session = mailSession;
+  if (!session) return false;
+  if (mailLoading) return mailLoading;
+  const request = (async () => {
+    try {
+      const data = await mailRequest('get_email_list', { offset: 0 }, session);
+      if (mailSession !== session) return false;
+      if (data.email && data.email !== mailEmail) {
+        closeMailbox();
+        showToast('Phiên email đã hết hạn. Hãy tạo email mới.');
+        return false;
+      }
+      if (!Array.isArray(data.list)) throw new Error('Danh sách thư không hợp lệ.');
+      mailMessages = data.list.map(message => ({
+        id: String(message.mail_id),
+        from: { address: decodeMailText(message.mail_from) },
+        subject: decodeMailText(message.mail_subject),
+        createdAt: Number(message.mail_timestamp) * 1000,
+        seen: String(message.mail_read) === '1'
+      }));
+      document.getElementById('msgCount').textContent = mailMessages.length + ' thư';
+      renderList(mailMessages);
+      return true;
+    } catch {
+      if (mailSession !== session) return false;
+      document.getElementById('msgCount').textContent = 'Chưa tải được hộp thư. Hãy bấm Refresh.';
+      if (!mailMessages.length) {
+        document.getElementById('skelList').style.display = 'none';
+        document.getElementById('emailList').textContent = 'Không tải được danh sách thư.';
+      }
+      return false;
     }
-    if (!res.ok) { showToast(`❌ Không tải được hộp thư (HTTP ${res.status})`); return; }
-    const data = await res.json();
-    mailMessages = data['hydra:member'] || [];
-    const n = mailMessages.length;
-    document.getElementById('msgCount').textContent = `${n} message${n !== 1 ? 's' : ''}`;
-    renderList(mailMessages);
-  } catch(e) {
-    console.error('loadMessages error:', e);
-    // Silent on auto-refresh ticks to avoid spamming toasts, but log it.
-  }
+  })();
+  mailLoading = request;
+  try { return await request; }
+  finally { if (mailLoading === request) mailLoading = null; }
 }
 
 function renderList(msgs) {
@@ -1794,43 +1771,51 @@ function renderList(msgs) {
     return;
   }
   list.innerHTML = msgs.map((m, i) => `
-    <div class="email-item ${!m.seen ? 'unread' : ''}" onclick="openMessage(${i})" id="msg-${i}">
+    <div class="email-item ${!m.seen && !readMessageIds.has(m.id) ? 'unread' : ''} ${m.id === selectedMessageId ? 'active' : ''}" onclick="openMessage(${i})" id="msg-${i}">
       <div class="ei-from">${escHtml(m.from?.address || 'Unknown')}</div>
       <div class="ei-subject">${escHtml(m.subject || '(No subject)')}</div>
       <div class="ei-meta">
         <span class="ei-time">${fmtTime(m.createdAt)}</span>
-        ${!m.seen ? '<span class="ei-dot"></span>' : ''}
+        ${!m.seen && !readMessageIds.has(m.id) ? '<span class="ei-dot"></span>' : ''}
       </div>
     </div>`).join('');
 }
 
 async function openMessage(i) {
   const msg = mailMessages[i];
-  if (!msg || !mailToken) return;
-  document.querySelectorAll('.email-item').forEach(el => el.classList.remove('active'));
-  const el = document.getElementById(`msg-${i}`);
-  if (el) { el.classList.add('active'); el.classList.remove('unread'); }
+  const session = mailSession;
+  if (!msg || !session) return;
+  selectedMessageId = msg.id;
+  renderList(mailMessages);
   try {
-    const res  = await fetch(`${API}/messages/${msg.id}`, { headers: { Authorization: `Bearer ${mailToken}` } });
-    const full = await res.json();
+    const full = await mailRequest('fetch_email', { email_id: msg.id }, session);
+    if (mailSession !== session || selectedMessageId !== msg.id) return;
+    if (typeof full.mail_body !== 'string') throw new Error('Nội dung thư không khả dụng.');
+    readMessageIds.add(msg.id);
+    renderList(mailMessages);
     document.getElementById('readerPlaceholder').style.display = 'none';
-    const reader = document.getElementById('emailReader');
-    reader.style.display = 'flex';
-    document.getElementById('readerSubject').textContent = full.subject || '(No subject)';
-    document.getElementById('readerFrom').textContent    = full.from?.address || '—';
-    document.getElementById('readerTo').textContent      = mailEmail;
-    document.getElementById('readerDate').textContent    = fmtFull(full.createdAt);
-    const bodyEl = document.getElementById('readerBody');
-    const html = full.html?.[0];
-    if (html) { bodyEl.innerHTML = html; } else { bodyEl.textContent = full.text || ''; }
-    mailSkipRefresh = true;
-  } catch(e) { showToast('❌ Không thể tải email.'); }
+    document.getElementById('emailReader').style.display = 'flex';
+    document.getElementById('readerSubject').textContent = decodeMailText(full.mail_subject) || msg.subject || '(No subject)';
+    document.getElementById('readerFrom').textContent = msg.from.address || '—';
+    document.getElementById('readerTo').textContent = mailEmail;
+    document.getElementById('readerDate').textContent = fmtFull(msg.createdAt);
+
+    const body = document.createElement('template');
+    body.innerHTML = full.mail_body;
+    body.content.querySelectorAll('script, style, iframe, object').forEach(node => node.remove());
+    body.content.querySelectorAll('br, p, div, li').forEach(node => node.after('\n'));
+    document.getElementById('readerBody').textContent = body.content.textContent;
+  } catch {
+    if (mailSession === session && selectedMessageId === msg.id) showToast('❌ Không thể tải email.');
+  }
 }
 
 function startMailRefresh() { stopMailRefresh(); mailTimer = setInterval(loadMessages, 5000); }
 function stopMailRefresh()  { if (mailTimer) { clearInterval(mailTimer); mailTimer = null; } }
 
-async function refreshInbox() { await loadMessages(); showToast('🔄 Đã làm mới hộp thư'); }
+async function refreshInbox() {
+  if (await loadMessages()) showToast('🔄 Đã làm mới hộp thư');
+}
 
 function toggleAutoRefresh() {
   mailAutoRefresh = !mailAutoRefresh;
@@ -1850,17 +1835,21 @@ function copyEmail() {
   });
 }
 
-async function deleteEmail() {
-  if (!mailAccountId || !mailToken) return;
+function closeMailbox() {
   stopMailRefresh();
-  try { await fetch(`${API}/accounts/${mailAccountId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${mailToken}` } }); } catch(e) {}
-  mailEmail = null; mailToken = null; mailAccountId = null; mailMessages = [];
+  mailEmail = null;
+  mailSession = null;
+  mailLoading = null;
+  mailMessages = [];
+  selectedMessageId = null;
+  readMessageIds.clear();
+  document.getElementById('emailList').replaceChildren();
+  document.getElementById('skelList').style.display = '';
   document.getElementById('mailInbox').style.display = 'none';
-  const ws = document.getElementById('mailWelcome');
-  ws.style.display = 'flex'; ws.style.animation = 'none'; ws.offsetHeight; ws.style.animation = 'fadeUp .5s ease';
+  document.getElementById('mailWelcome').style.display = 'flex';
   document.getElementById('readerPlaceholder').style.display = 'flex';
   document.getElementById('emailReader').style.display = 'none';
-  showToast('🗑 Đã xóa email tạm');
+  document.getElementById('readerBody').textContent = '';
 }
 
 /* ─── History ─── */
