@@ -153,6 +153,7 @@ nav {
 }
 
 .nav-link {
+  text-decoration: none;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -778,6 +779,7 @@ nav {
   .inbox-layout { grid-template-columns: 1fr; height: auto; }
   .reader-panel { min-height: 280px; }
   .nav-brand-text { display: none; }
+  .nav-links { min-width: 0; overflow-x: auto; }
   .otp-code { font-size: 35px; letter-spacing: 6px; }
   .card { padding: 20px; }
   #mailInbox { padding: 12px; }
@@ -969,6 +971,7 @@ nav {
       <div class="nav-link-dot"></div>
       ✉ Temp Mail
     </div>
+    <a class="nav-link" href="/getuid/">Get UID</a>
   </div>
   <div class="nav-right">
     <div class="nav-clock" id="navClock">--:--:--</div>
