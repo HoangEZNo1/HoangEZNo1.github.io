@@ -843,7 +843,17 @@ nav {
 .tz-row.now { background: rgba(0,212,255,0.07); }
 .tz-off { font-size: 12px; color: var(--muted2); }
 .tz-row.now .tz-off { color: var(--cyan); }
-.tz-time { font-size: 18px; color: var(--text-bright); }
+.tz-time {
+  font-size: 18px;
+  color: var(--text-bright);
+  visibility: hidden;
+}
+.tz-row:focus .tz-time { visibility: visible; }
+@media (hover: hover) {
+  .tz-row:focus:not(:focus-visible) .tz-time { visibility: hidden; }
+  .tz-list:has(.tz-row:hover) .tz-row:not(:hover) .tz-time { visibility: hidden; }
+  .tz-row:hover .tz-time { visibility: visible; }
+}
 
 @media (max-width: 960px) {
   .world-clock-bar { margin: 12px 12px 0; }
@@ -1600,7 +1610,7 @@ const formatClockTime = new Intl.DateTimeFormat('vi-VN', {
 });
 
 tzList.innerHTML = TZ_OFFSETS.map(off => `
-  <div class="tz-row${off === deviceOffsetHours ? ' now' : ''}">
+  <div class="tz-row${off === deviceOffsetHours ? ' now' : ''}" tabindex="0">
     <div class="tz-off">UTC${off > 0 ? '+' : ''}${off}</div>
     <time class="tz-time">--:--</time>
   </div>`).join('');
